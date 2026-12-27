@@ -1,0 +1,9 @@
+{
+  "name": "KSC Promoter",
+  "short_name": "KSC",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0d11",
+  "theme_color": "#0b0d11",
+  "orientation": "portrait"
+}

@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KSC PROMOTER — Komando Striking Championship</title>
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KSC Promoter" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Barlow Condensed', 'Impact', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0b0d11',
+            charcoal: '#14171f',
+            slatehud: '#1d222d',
+            crimson: '#b91c1c',
+            crimsonhi: '#dc2626',
+            gold: '#d4af37',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0d11;
+      color: #f1f5f9;
+      background-image:
+        linear-gradient(180deg, rgba(185, 28, 28, 0.08) 0%, transparent 28%),
+        radial-gradient(circle at 85% 0%, rgba(212, 175, 55, 0.09), transparent 36%),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.014) 0px,
+          rgba(255, 255, 255, 0.014) 2px,
+          transparent 2px,
+          transparent 10px
+        );
+      overflow-x: hidden;
+    }
+
+    .font-hud {
+      font-family: 'Barlow Condensed', Impact, system-ui, sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .hud-card {
+      background: linear-gradient(180deg, #171b24 0%, #101319 100%);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .hud-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(212, 175, 55, 0.5);
+    }
+
+    .hud-card--sig {
+      background: linear-gradient(160deg, #2b1014 0%, #14171f 52%, #241c0d 100%);
+      border: 1.5px solid #d4af37;
+      box-shadow:
+        inset 0 0 0 1px rgba(185, 28, 28, 0.8),
+        0 0 22px rgba(212, 175, 55, 0.2),
+        0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .hud-panel {
+      background: linear-gradient(180deg, rgba(22, 26, 35, 0.96) 0%, rgba(15, 18, 24, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-btn-primary {
+      background: linear-gradient(135deg, #b91c1c 0%, #8f1111 65%, #d4af37 160%);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .hud-btn-primary:hover { filter: brightness(1.12); }
+    .hud-btn-primary:active { transform: scale(0.98); }
+
+    .stage-frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #07080b;
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      overflow: hidden;
+    }
+    .stage-frame--sig {
+      border: 3px solid #d4af37;
+      box-shadow:
+        inset 0 0 0 2px #b91c1c,
+        0 0 26px rgba(212, 175, 55, 0.4),
+        0 0 42px rgba(185, 28, 28, 0.35);
+    }
+
+    @keyframes stageFlash {
+      0% { opacity: 0.25; transform: scale(1.03); filter: contrast(1.3) brightness(1.25); }
+      35% { transform: translateX(-3px) scale(1.01); }
+      65% { transform: translateX(2px) scale(1); }
+      100% { opacity: 1; transform: translateX(0) scale(1); filter: contrast(1) brightness(1); }
+    }
+    .animate-stage { animation: stageFlash 0.38s ease-out forwards; }
+
+    @keyframes calloutPop {
+      0% { opacity: 0; transform: scale(0.6) rotate(-6deg); }
+      45% { opacity: 1; transform: scale(1.08) rotate(-3deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+    }
+    .animate-callout { animation: calloutPop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-gold/30 selection:text-amber-100">
+
+  <!-- ==================== GLOBAL BROADCAST HUD HEADER ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-500/25 bg-[#0b0d11]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-2.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-10 w-11 shrink-0 items-center justify-center border border-gold/70 bg-gradient-to-br from-crimson via-[#7f1d1d] to-gold/80 font-hud text-xl font-black italic text-white shadow-md shadow-crimson/40" style="clip-path: polygon(0 0, 88% 0, 100% 25%, 100% 100%, 12% 100%, 0 75%);">
+            KSC
+          </div>
+          <div>
+            <h1 class="font-hud text-2xl font-black italic leading-none text-white sm:text-3xl">
+              KSC <span class="text-gold">PROMOTER</span>
+            </h1>
+            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+              Komando Striking Championship
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 lg:hidden">
+          <button type="button" id="openGalleryBtnMobile" aria-label="Buka Comic Gallery" class="flex h-10 items-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-2.5 text-[11px] font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/20">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="hidden sm:inline">Komik</span>
+          </button>
+          <button type="button" id="muteToggleBtnMobile" aria-label="Toggle Audio" class="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-500/35 bg-slatehud text-slate-200 transition hover:border-gold/50"></button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <nav aria-label="Main Tabs" class="grid w-full grid-cols-3 gap-1.5 bg-[#12161e] p-1 border border-slate-600/30 lg:w-auto lg:min-w-[390px]">
+          <button type="button" data-tab="roster" class="main-tab py-2.5 px-3 font-hud text-base font-extrabold uppercase tracking-wider transition sm:text-lg">
+            ROSTER
+          </button>
+          <button type="button" data-tab="simulator" class="main-tab py-2.5 px-3 font-hud text-base font-extrabold uppercase tracking-wider transition sm:text-lg">
+            FIGHT SIM
+          </button>
+          <button type="button" data-tab="rankings" class="main-tab py-2.5 px-3 font-hud text-base font-extrabold uppercase tracking-wider transition sm:text-lg">
+            RANKINGS
+          </button>
+        </nav>
+
+        <div class="hidden items-center gap-2 lg:flex">
+          <button type="button" id="openGalleryBtnDesktop" class="flex h-10 items-center gap-1.5 rounded-lg border border-gold/45 bg-gold/10 px-3 text-xs font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/20">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Comic Gallery
+          </button>
+          <button type="button" id="muteToggleBtnDesktop" aria-label="Toggle Audio" class="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-500/35 bg-slatehud text-slate-200 transition hover:border-gold/50"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-5">
+
+    <!-- ==================== TAB 1: ROSTER ==================== -->
+    <section id="tab-roster" class="space-y-4">
+      <div class="hud-panel rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <input
+            id="rosterSearch"
+            type="search"
+            placeholder="Cari nama, julukan, atau asal daerah..."
+            class="w-full flex-1 rounded-lg border border-slate-600/40 bg-[#0b0d11] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition focus:border-gold"
+          />
+          <div class="flex items-center gap-2">
+            <button id="sigOnlyBtn" type="button" aria-pressed="false" class="flex-1 rounded-lg border border-gold/50 bg-gold/10 px-3.5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/20 sm:flex-initial">
+              ★ Signature
+            </button>
+            <button id="resetRosterBtn" type="button" class="rounded-lg border border-slate-600/40 bg-slatehud px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-200 transition hover:bg-slate-700">
+              Reset
+            </button>
+            <span id="rosterCountBadge" class="rounded-lg bg-crimson/20 border border-crimson/40 px-3 py-2.5 font-hud text-sm font-black text-red-200 whitespace-nowrap">
+              34 / 34
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Division</p>
+          <div id="divisionPills" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap"></div>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Fighting Style</p>
+          <div id="stylePills" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap"></div>
+        </div>
+      </div>
+
+      <div id="rosterGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="rosterEmpty" class="hidden rounded-xl border border-dashed border-slate-600/50 bg-charcoal p-8 text-center">
+        <p class="font-hud text-2xl font-bold text-white">NO FIGHTERS FOUND</p>
+        <p class="mt-1 text-xs text-slate-400">Coba ubah filter atau tekan Reset.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FIGHT SIM SETUP ==================== -->
+    <section id="tab-simulator" class="hidden space-y-4">
+      <div class="flex flex-col gap-3 hud-panel rounded-xl p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="grid grid-cols-3 gap-1.5 rounded-lg bg-[#0b0d11] p-1 border border-slate-700/60 w-full sm:w-auto sm:min-w-[390px]">
+          <button type="button" data-simmode="quick" class="sim-mode-btn rounded px-2.5 py-2 font-hud text-sm font-extrabold uppercase tracking-wider transition">
+            Quick Fight
+          </button>
+          <button type="button" data-simmode="event" class="sim-mode-btn rounded px-2.5 py-2 font-hud text-sm font-extrabold uppercase tracking-wider transition">
+            Event Card
+          </button>
+          <button type="button" data-simmode="tournament" class="sim-mode-btn rounded px-2.5 py-2 font-hud text-sm font-extrabold uppercase tracking-wider transition">
+            Turnamen 4P
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold">
+          <span class="h-2 w-2 rounded-full bg-crimsonhi animate-pulse"></span>
+          Full-Screen Broadcast Ready
+        </div>
+      </div>
+
+      <!-- Quick Fight Panel -->
+      <div id="simQuickPanel" class="hud-panel rounded-xl p-3.5 space-y-3">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div class="rounded-lg border border-crimson/50 bg-[#0b0d11] p-3">
+            <label for="selCornerRed" class="block text-[10px] font-black uppercase tracking-widest text-red-400">Red Corner (Fighter A)</label>
+            <select id="selCornerRed" class="mt-1.5 w-full rounded bg-charcoal border border-slate-600/50 px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-gold"></select>
+          </div>
+          <div class="rounded-lg border border-gold/50 bg-[#0b0d11] p-3">
+            <label for="selCornerBlue" class="block text-[10px] font-black uppercase tracking-widest text-gold">Blue Corner (Fighter B)</label>
+            <select id="selCornerBlue" class="mt-1.5 w-full rounded bg-charcoal border border-slate-600/50 px-3 py-2.5 text-sm font-semibold text-white outline-none focus:border-gold"></select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="matchupIndicator" class="text-xs font-bold uppercase tracking-wider text-slate-300"></div>
+          <div class="flex w-full gap-2 sm:w-auto">
+            <button type="button" id="randomBoutBtn" class="flex-1 rounded-lg border border-slate-600/50 bg-slatehud px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-200 hover:bg-slate-700 sm:flex-initial">
+              Random
+            </button>
+            <button type="button" id="queueToEventBtn" class="flex-1 rounded-lg border border-gold/45 bg-gold/10 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-gold hover:bg-gold/20 sm:flex-initial">
+              + Queue Card
+            </button>
+            <button type="button" id="startFightBtn" class="hud-btn-primary flex-1 px-6 py-2.5 font-hud text-lg font-black uppercase tracking-wider text-white sm:flex-initial">
+              FIGHT!
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Event Card Panel -->
+      <div id="simEventPanel" class="hidden hud-panel rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-700/60 pb-2.5">
+          <div>
+            <h3 class="font-hud text-2xl font-black uppercase text-white">KSC <span class="text-gold">FIGHT NIGHT</span> CARD</h3>
+            <p class="text-xs text-slate-400">Antrean 3–4 partai (Main Event & Under Card) dimainkan berurutan.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="autoFillEventBtn" class="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-gold hover:bg-gold/20">
+              Auto-Fill 3 Bouts
+            </button>
+            <button type="button" id="runEventQueueBtn" class="hud-btn-primary px-4 py-2 font-hud text-base font-black uppercase text-white">
+              Play Card
+            </button>
+          </div>
+        </div>
+        <div id="eventQueueList" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
+      <!-- Tournament 4-Fighter Bracket Panel -->
+      <div id="simTournamentPanel" class="hidden hud-panel rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-700/60 pb-2.5">
+          <div>
+            <h3 class="font-hud text-2xl font-black uppercase text-white">GRAND PRIX <span class="text-gold">4 BESAR</span></h3>
+            <p class="text-xs text-slate-400">2 Semifinal → 1 Final Perebutan Sabuk Juara (otomatis menampilkan panel <code>champion_belt.jpg</code>).</p>
+          </div>
+          <div class="flex gap-2">
+            <select id="tournDivisionSelect" class="rounded-lg bg-[#0b0d11] border border-slate-600/50 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold"></select>
+            <button type="button" id="generateTournBtn" class="rounded-lg border border-gold/45 bg-gold/10 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-gold hover:bg-gold/20">
+              Acak Ulang
+            </button>
+          </div>
+        </div>
+        <div id="tournBracketView" class="grid grid-cols-1 gap-3 md:grid-cols-3"></div>
+      </div>
+
+      <div class="hud-panel rounded-xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img id="previewRedImg" src="" alt="" class="h-14 w-11 rounded border border-crimson object-cover object-top bg-[#0b0d11]" />
+          <span class="font-hud text-xl font-black text-gold">VS</span>
+          <img id="previewBlueImg" src="" alt="" class="h-14 w-11 rounded border border-gold object-cover object-top bg-[#0b0d11]" />
+          <div class="text-xs">
+            <p class="font-black uppercase text-gold">Broadcast Mode</p>
+            <p class="text-slate-300">Tekan <strong class="text-white">FIGHT!</strong> untuk masuk arena layar penuh lengkap dengan <strong class="text-white">Tale of the Tape</strong>, Pause/Resume, dan Statistik.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RANKINGS & HISTORY ==================== -->
+    <section id="tab-rankings" class="hidden space-y-4">
+      <div class="hud-panel rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="grid grid-cols-2 gap-1.5 rounded-lg bg-[#0b0d11] p-1 border border-slate-700/60 w-full sm:w-auto sm:min-w-[280px]">
+          <button type="button" data-ranktab="standings" class="rank-sub-btn rounded px-3 py-2 font-hud text-sm font-extrabold uppercase tracking-wider transition">
+            RANKINGS
+          </button>
+          <button type="button" data-ranktab="history" class="rank-sub-btn rounded px-3 py-2 font-hud text-sm font-extrabold uppercase tracking-wider transition">
+            MATCH HISTORY
+          </button>
+        </div>
+        <button type="button" id="resetSaveDataBtn" class="rounded-lg border border-crimson/50 bg-crimson/10 px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-red-300 hover:bg-crimson/25">
+          Reset Career Data
+        </button>
+      </div>
+
+      <div id="rankStandingsView" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+      <div id="rankHistoryView" class="hidden space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- ==================== FULL-SCREEN BROADCAST ARENA MODAL ==================== -->
+  <div id="fightModal" class="fixed inset-0 z-50 hidden flex-col bg-[#07080b] overflow-y-auto">
+    <div class="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 bg-[#0b0d11]/95 px-3 py-2 backdrop-blur-md">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-crimsonhi animate-pulse"></span>
+        <span id="modalBoutBadge" class="font-hud text-base sm:text-lg font-black uppercase tracking-wider text-gold">KSC LIVE BROADCAST</span>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" id="btnPauseToggle" class="hidden rounded border border-gold/60 bg-slatehud px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-gold hover:bg-slate-700">
+          ⏸ Pause
+        </button>
+        <button type="button" id="btnSpeedToggle" class="rounded border border-slate-600 bg-slatehud px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-white hover:border-gold">
+          1x Normal
+        </button>
+        <button type="button" id="btnSkipIntro" class="hidden rounded border border-gold/60 bg-gold/15 px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-gold hover:bg-gold/25">
+          Skip Intro ⏭
+        </button>
+        <button type="button" id="btnSkipToResult" class="hidden rounded border border-crimson/70 bg-crimson/20 px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-red-200 hover:bg-crimson/40">
+          Skip ke Hasil ⏩
+        </button>
+        <button type="button" id="closeFightModalBtn" class="rounded border border-slate-600 bg-slatehud px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-white hover:bg-slate-700">
+          ✕ Keluar
+        </button>
+      </div>
+    </div>
+
+    <div class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-2.5 p-2.5 sm:p-4">
+      <!-- Fighters HUD Bars (Compact) -->
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-slate-700/70 bg-[#12161e] px-2.5 py-1.5">
+        <div class="space-y-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1.5 text-[11px] font-black uppercase leading-none">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img id="stageAvatarRed" src="" alt="" class="h-7 w-7 shrink-0 rounded border border-crimson object-cover object-top bg-[#0b0d11]" />
+              <span id="stageNameRed" class="truncate text-white text-[10px] sm:text-xs">RED CORNER</span>
+            </div>
+            <span id="stageHpRedText" class="shrink-0 text-red-400 text-[10px]">100</span>
+          </div>
+          <div class="h-2 w-full bg-[#0b0d11] border border-slate-700">
+            <div id="stageHpRedBar" class="h-full bg-gradient-to-r from-[#7f1d1d] via-crimson to-red-400 transition-all duration-300" style="width:100%"></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="h-1 flex-1 bg-[#0b0d11]">
+              <div id="stageStmRedBar" class="h-full bg-gold transition-all duration-300" style="width:100%"></div>
+            </div>
+            <span id="stageStmRedText" class="text-[9px] font-bold text-slate-400">100%</span>
+          </div>
+        </div>
+
+        <div class="bg-[#0b0d11] border border-slate-700/80 px-2.5 py-1 text-center rounded">
+          <span id="stageRoundText" class="block font-hud text-sm sm:text-base font-black italic text-gold leading-none">PRE</span>
+          <span id="stageClockText" class="block font-mono text-[11px] sm:text-xs font-black text-white leading-tight">05:00</span>
+          <span id="stageScoreText" class="block text-[8px] font-bold uppercase tracking-wider text-slate-400 leading-none">TAPE</span>
+        </div>
+
+        <div class="space-y-0.5 min-w-0">
+          <div class="flex items-center justify-between gap-1.5 text-[11px] font-black uppercase leading-none">
+            <span id="stageHpBlueText" class="shrink-0 text-gold text-[10px]">100</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="stageNameBlue" class="truncate text-white text-right text-[10px] sm:text-xs">BLUE CORNER</span>
+              <img id="stageAvatarBlue" src="" alt="" class="h-7 w-7 shrink-0 rounded border border-gold object-cover object-top bg-[#0b0d11]" />
+            </div>
+          </div>
+          <div class="h-2 w-full bg-[#0b0d11] border border-slate-700">
+            <div id="stageHpBlueBar" class="h-full ml-auto bg-gradient-to-l from-[#92400e] via-amber-500 to-gold transition-all duration-300" style="width:100%"></div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="stageStmBlueText" class="text-[9px] font-bold text-slate-400">100%</span>
+            <div class="h-1 flex-1 bg-[#0b0d11]">
+              <div id="stageStmBlueBar" class="h-full ml-auto bg-sky-400 transition-all duration-300" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Stage Area -->
+      <div id="stageFrame" class="stage-frame mx-auto w-full rounded-xl">
+        <img id="stageImg" src="" alt="KSC Octagon Broadcast Stage" class="h-full w-full object-cover" />
+
+        <div id="taleOfTheTapeOverlay" class="hidden absolute inset-0 z-20 flex flex-col justify-center bg-black/82 p-2.5 sm:p-5 backdrop-blur-[2px]">
+          <p class="text-center font-hud text-lg sm:text-3xl font-black italic uppercase tracking-widest text-gold mb-2 sm:mb-3">
+            TALE OF THE TAPE
+          </p>
+          <div id="taleOfTheTapeBody" class="mx-auto w-full max-w-4xl"></div>
+        </div>
+
+        <div id="stageCallout" class="hidden absolute top-3 right-3 z-20 px-3 py-1 bg-crimson border-2 border-gold font-hud text-2xl sm:text-3xl font-black italic text-white shadow-xl">
+          READY!
+        </div>
+
+        <div class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3 py-2 sm:px-4">
+          <p id="stageCaptionTag" class="text-[10px] font-extrabold uppercase tracking-widest text-gold">OCTAGON BROADCAST</p>
+          <p id="stageCaptionText" class="font-hud text-base sm:text-2xl font-black uppercase leading-tight text-white">Mempersiapkan pertarungan...</p>
+        </div>
+      </div>
+
+      <!-- Result Banner + Post-Fight Stats + Share Button -->
+      <div id="stageResultBanner" class="hidden rounded-xl border-2 border-gold bg-gradient-to-r from-[#2b0f13] via-[#14171f] to-[#241c0d] p-4 text-center space-y-2.5"></div>
+
+      <div class="rounded-xl border border-slate-700/70 bg-[#0b0d11] p-2.5">
+        <div class="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1">
+          <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Play-by-Play Commentary</span>
+          <span id="logCountText" class="text-[10px] font-bold text-gold">0 Events</span>
+        </div>
+        <div id="playByPlayLog" class="max-h-36 overflow-y-auto space-y-1 pr-1 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMIC GALLERY MODAL ==================== -->
+  <div id="galleryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-label="Comic Gallery">
+    <div class="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-xl border border-gold/50 bg-charcoal shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700/70 px-4 py-3">
+        <div>
+          <h2 class="font-hud text-2xl font-black uppercase text-white">COMIC <span class="text-gold">GALLERY</span> — 24 PANELS</h2>
+          <p class="text-[11px] text-slate-400">Sumber lokal <code class="text-gold">comics/*.jpg</code> dengan fallback SVG otomatis.</p>
+        </div>
+        <button type="button" id="closeGalleryBtn" class="rounded-lg border border-slate-600 bg-slatehud px-3 py-2 text-xs font-extrabold uppercase text-white hover:bg-slate-700">Tutup</button>
+      </div>
+      <div id="galleryFilterBar" class="flex gap-1.5 overflow-x-auto border-b border-slate-800 px-4 py-2.5 no-scrollbar sm:flex-wrap"></div>
+      <div id="galleryGrid" class="grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== COMPACT FIGHTER DETAIL MODAL ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-5" role="dialog" aria-modal="true" aria-label="Fighter Detail">
+    <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-gold/50 bg-charcoal p-4 shadow-2xl sm:p-5">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-700/70 pb-3">
+        <div>
+          <p id="detailDivBadge" class="text-[11px] font-black uppercase tracking-widest text-gold"></p>
+          <h2 id="detailTitle" class="font-hud text-3xl font-black uppercase leading-none text-white"></h2>
+          <p id="detailMeta" class="mt-1 text-xs text-slate-400"></p>
+        </div>
+        <button type="button" id="closeDetailBtn" class="rounded-lg border border-slate-600 bg-slatehud px-3 py-2 text-xs font-extrabold uppercase text-white hover:bg-slate-700">Tutup</button>
+      </div>
+      <div id="detailContent" class="mt-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SMALL MOVE COMIC PREVIEW POPUP ==================== -->
+  <div id="movePreviewPopup" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="w-full max-w-md rounded-xl border-2 border-gold bg-charcoal p-3 shadow-2xl space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p id="movePrevTier" class="text-[10px] font-black uppercase tracking-widest text-gold"></p>
+          <h4 id="movePrevName" class="font-hud text-2xl font-black uppercase text-white"></h4>
+        </div>
+        <button type="button" id="closeMovePrevBtn" class="rounded-lg border border-slate-600 bg-slatehud px-3 py-1.5 text-xs font-bold uppercase text-white">Tutup</button>
+      </div>
+      <div id="movePrevFrame" class="stage-frame rounded-lg">
+        <img id="movePrevImg" src="" alt="" class="h-full w-full object-cover" />
+      </div>
+      <p id="movePrevFile" class="font-mono text-[11px] text-slate-400"></p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ksc_promoter_career_v1';
+
+    const COMIC_PANELS = [
+      { key: 'introduction.jpg', label: 'Fighter Introduction', category: 'Intro', sfx: 'INTRO!', isSig: false },
+      { key: 'faceoff.jpg', label: 'Octagon Faceoff', category: 'Intro', sfx: 'VS!', isSig: false },
+      { key: 'ref_winner.jpg', label: 'Referee Raises Winner', category: 'Finish', sfx: 'WINNER!', isSig: false },
+      { key: 'champion_belt.jpg', label: 'New Champion Belt', category: 'Finish', sfx: 'CHAMPION!', isSig: true },
+      { key: 'ko.jpg', label: 'Knockout Finish', category: 'Finish', sfx: 'K.O.!', isSig: false },
+      { key: 'jab_cross.jpg', label: 'Jab-Cross Combo', category: 'Striking', sfx: 'CRACK!', isSig: false },
+      { key: 'elbow.jpg', label: 'Spinning Elbow', category: 'Striking', sfx: 'SLASH!', isSig: false },
+      { key: 'flying_knee.jpg', label: 'Flying Knee', category: 'Striking', sfx: 'KRASH!', isSig: false },
+      { key: 'high_kick.jpg', label: 'Head High Kick', category: 'Kick', sfx: 'THWACK!', isSig: false },
+      { key: 'spinning_back_kick.jpg', label: 'Spinning Back Kick', category: 'Kick', sfx: 'THUMP!', isSig: false },
+      { key: 'question_mark_kick.jpg', label: 'Question Mark Kick', category: 'Kick', sfx: 'SNAP!', isSig: false },
+      { key: 'takedown.jpg', label: 'Double-Leg Takedown', category: 'Grappling', sfx: 'SLAM!', isSig: false },
+      { key: 'ground_pound.jpg', label: 'Ground & Pound', category: 'Grappling', sfx: 'BOOM!', isSig: false },
+      { key: 'suplex.jpg', label: 'German Suplex', category: 'Grappling', sfx: 'SUPLEX!', isSig: false },
+      { key: 'submission.jpg', label: 'Rear-Naked Choke', category: 'Submission', sfx: 'TAP!', isSig: false },
+      { key: 'submission_armbar.jpg', label: 'Armbar Lock', category: 'Submission', sfx: 'SNAP!', isSig: false },
+      { key: 'submission_guillotine.jpg', label: 'Guillotine Choke', category: 'Submission', sfx: 'CHOKE!', isSig: false },
+      { key: 'slip_dodge.jpg', label: 'Slip Dodge', category: 'Defense', sfx: 'WHOOSH!', isSig: false },
+      { key: 'slip_hook.jpg', label: 'Duck & Slip Hook', category: 'Defense', sfx: 'SLIP!', isSig: false },
+      { key: 'check_kick.jpg', label: 'Shin Low-Kick Check', category: 'Defense', sfx: 'CHECK!', isSig: false },
+      { key: 'sprawl.jpg', label: 'Heavy Sprawl', category: 'Defense', sfx: 'DENIED!', isSig: false },
+      { key: 'sig_the_blueprint.jpg', label: 'The Blueprint', category: 'Signature', sfx: 'BLUEPRINT!', isSig: true },
+      { key: 'sig_architects_counter.jpg', label: "Architect's Counter", category: 'Signature', sfx: 'COUNTER!', isSig: true },
+      { key: 'sig_final_structure.jpg', label: 'Final Structure', category: 'Signature', sfx: 'FINISH!', isSig: true },
+    ];
+    const COMIC_MAP = Object.fromEntries(COMIC_PANELS.map((p) => [p.key, p]));
+
+    function buildComicSvg(panel) {
+      const accent = panel.isSig ? '#d4af37' : '#dc2626';
+      const bgA = panel.isSig ? '#2d0d12' : '#161a24';
+      const bgB = panel.isSig ? '#1e1608' : '#0b0d11';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+          <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bgA}"/><stop offset="100%" stop-color="${bgB}"/></linearGradient></defs>
+          <rect width="640" height="360" fill="url(#bg)"/>
+          <polygon points="0,360 190,0 245,0 65,360" fill="#fff" opacity="0.04"/>
+          <polygon points="430,360 580,0 640,0 500,360" fill="${accent}" opacity="0.09"/>
+          <rect x="14" y="14" width="612" height="332" fill="none" stroke="${accent}" stroke-width="${panel.isSig ? 6 : 3}"/>
+          <text x="320" y="150" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-size="68" font-style="italic" fill="${panel.isSig ? '#d4af37' : '#fff'}" letter-spacing="3">${panel.sfx}</text>
+          <text x="320" y="212" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#e2e8f0">${panel.label}</text>
+          <text x="320" y="256" text-anchor="middle" font-family="monospace" font-size="16" fill="#d4af37">comics/${panel.key}</text>
+        </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function buildFighterPortraitSvg(fighter) {
+      const initials = fighter.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+      const accent = fighter.isSig ? '#d4af37' : '#b91c1c';
+      const bg1 = fighter.isSig ? '#2d1015' : '#1b202b';
+      const bg2 = fighter.isSig ? '#1a1409' : '#0b0d11';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+          <defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+          <rect width="300" height="400" fill="url(#fg)"/>
+          <polygon points="0,400 120,0 160,0 40,400" fill="#fff" opacity="0.03"/>
+          <circle cx="150" cy="145" r="54" fill="#0f131a" stroke="${accent}" stroke-width="3.5"/>
+          <path d="M55,400 C55,280 92,225 150,225 C208,225 245,280 245,400 Z" fill="#0f131a" stroke="${accent}" stroke-width="3.5"/>
+          <text x="150" y="162" text-anchor="middle" font-family="Barlow Condensed, Impact, sans-serif" font-size="52" font-weight="900" fill="${fighter.isSig ? '#d4af37' : '#f1f5f9'}">${initials}</text>
+          <text x="150" y="365" text-anchor="middle" font-family="monospace" font-size="14" fill="#94a3b8">fighters/${fighter.id}.jpg</text>
+        </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    window.handleComicError = function (img) {
+      const key = img.dataset.comicKey;
+      const panel = COMIC_MAP[key] || { key: key || 'panel.jpg', label: 'KSC Action', sfx: 'BAM!', isSig: false };
+      img.onerror = null;
+      img.src = buildComicSvg(panel);
+    };
+
+    window.handlePortraitError = function (img) {
+      const fId = Number(img.dataset.fighterId);
+      const fighter = FIGHTERS.find((f) => f.id === fId);
+      img.onerror = null;
+      if (fighter) img.src = buildFighterPortraitSvg(fighter);
+    };
+
+    const BASIC_MOVES = [
+      { name: 'Jab-Cross', comicKey: 'jab_cross.jpg', tier: 'Basic', type: 'strike' },
+      { name: 'Slip Dodge', comicKey: 'slip_dodge.jpg', tier: 'Basic', type: 'defense' },
+      { name: 'Duck & Slip Hook', comicKey: 'slip_hook.jpg', tier: 'Basic', type: 'defense' },
+      { name: 'Low-Kick Check', comicKey: 'check_kick.jpg', tier: 'Basic', type: 'defense' },
+      { name: 'Heavy Sprawl', comicKey: 'sprawl.jpg', tier: 'Basic', type: 'defense' },
+    ];
+
+    const AGUNG_SIG_MOVES = [
+      { name: 'The Blueprint', comicKey: 'sig_the_blueprint.jpg', tier: 'Signature', type: 'sig', isSig: true },
+      { name: "Architect's Counter", comicKey: 'sig_architects_counter.jpg', tier: 'Signature', type: 'sig', isSig: true },
+      { name: 'Final Structure', comicKey: 'sig_final_structure.jpg', tier: 'Signature', type: 'sub', isSig: true },
+    ];
+
+    function getSpecialistMoves(style) {
+      const s = style.toLowerCase();
+      if (s.includes('muay thai')) return [{ name: 'Spinning Elbow', comicKey: 'elbow.jpg', tier: 'Specialist', type: 'strike' }, { name: 'Flying Knee', comicKey: 'flying_knee.jpg', tier: 'Specialist', type: 'strike' }];
+      if (s.includes('kickboxing')) return [{ name: 'Head High Kick', comicKey: 'high_kick.jpg', tier: 'Specialist', type: 'strike' }, { name: 'Question Mark Kick', comicKey: 'question_mark_kick.jpg', tier: 'Specialist', type: 'strike' }];
+      if (s.includes('taekwondo')) return [{ name: 'Spinning Back Kick', comicKey: 'spinning_back_kick.jpg', tier: 'Specialist', type: 'strike' }, { name: 'Question Mark Kick', comicKey: 'question_mark_kick.jpg', tier: 'Specialist', type: 'strike' }];
+      if (s.includes('boxing')) return [{ name: 'Power Combo', comicKey: 'jab_cross.jpg', tier: 'Specialist', type: 'strike' }, { name: 'Slip Counter Hook', comicKey: 'slip_hook.jpg', tier: 'Specialist', type: 'strike' }];
+      if (s.includes('sambo')) return [{ name: 'German Suplex', comicKey: 'suplex.jpg', tier: 'Specialist', type: 'grapple' }, { name: 'Ground & Pound', comicKey: 'ground_pound.jpg', tier: 'Specialist', type: 'grapple' }];
+      if (s.includes('wrestling')) return [{ name: 'Double-Leg Takedown', comicKey: 'takedown.jpg', tier: 'Specialist', type: 'grapple' }, { name: 'German Suplex', comicKey: 'suplex.jpg', tier: 'Specialist', type: 'grapple' }];
+      if (s.includes('bjj') || s.includes('grappling')) return [{ name: 'Armbar Lock', comicKey: 'submission_armbar.jpg', tier: 'Specialist', type: 'sub' }, { name: 'Guillotine Choke', comicKey: 'submission_guillotine.jpg', tier: 'Specialist', type: 'sub' }, { name: 'Rear-Naked Choke', comicKey: 'submission.jpg', tier: 'Specialist', type: 'sub' }];
+      return [{ name: 'Double-Leg Takedown', comicKey: 'takedown.jpg', tier: 'Specialist', type: 'grapple' }, { name: 'Ground & Pound', comicKey: 'ground_pound.jpg', tier: 'Specialist', type: 'grapple' }, { name: 'Rear-Naked Choke', comicKey: 'submission.jpg', tier: 'Specialist', type: 'sub' }];
+    }
+
+    const BASE_FIGHTERS = [
+      { id: 1, name: 'Moch Agung', nickname: 'The Architect', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Subang, Jawa Barat', style: 'MMA / Muay Thai', isSig: true, stats: { striking: 92, grappling: 86, defense: 93, cardio: 90 }, w: 12, l: 1, d: 0 },
+      { id: 2, name: 'Kanis Zain', nickname: 'Kanismen', division: "Men's Lightweight", heightCm: 166, weightKg: 70.3, origin: 'Timor Tengah Utara, NTT', style: 'Kickboxing', stats: { striking: 85, grappling: 72, defense: 80, cardio: 83 }, w: 8, l: 3, d: 0 },
+      { id: 3, name: 'Rahmi', nickname: 'Doni', division: "Men's Lightweight", heightCm: 160, weightKg: 70.3, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 84, grappling: 70, defense: 78, cardio: 82 }, w: 7, l: 4, d: 1 },
+      { id: 4, name: 'Fakhrul Rozy', nickname: 'Ucokbab', division: "Men's Lightweight", heightCm: 164, weightKg: 70.3, origin: 'Sumbawa, NTB', style: 'Wrestling', stats: { striking: 76, grappling: 86, defense: 79, cardio: 82 }, w: 9, l: 4, d: 0 },
+      { id: 5, name: 'Sasra Mahendra', nickname: 'Caca', division: "Men's Lightweight", heightCm: 158, weightKg: 70.3, origin: 'Pekanbaru, Riau', style: 'Muay Thai', stats: { striking: 83, grappling: 73, defense: 80, cardio: 84 }, w: 6, l: 3, d: 0 },
+      { id: 6, name: 'Agung Teguh', nickname: 'Ringu', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Lombok Tengah, NTB', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 89, defense: 82, cardio: 85 }, w: 10, l: 4, d: 0 },
+      { id: 7, name: 'Sugianto', nickname: 'Veteran', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 81, defense: 82, cardio: 77 }, w: 14, l: 9, d: 1 },
+      { id: 8, name: 'Wawan Rimawan', nickname: 'Bapak Yth', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Nusa Tenggara Barat', style: 'Boxing', stats: { striking: 80, grappling: 71, defense: 78, cardio: 76 }, w: 5, l: 3, d: 0 },
+      { id: 9, name: 'Bishri Mustofa', nickname: 'Kenci', division: "Men's Lightweight", heightCm: 167, weightKg: 70.3, origin: 'Ponorogo, Jawa Timur', style: 'Taekwondo', stats: { striking: 87, grappling: 70, defense: 81, cardio: 86 }, w: 8, l: 2, d: 0 },
+
+      { id: 10, name: 'Yopi Karundeng', nickname: 'The Silent', division: "Men's Welterweight", heightCm: 171, weightKg: 77.1, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 90, grappling: 75, defense: 86, cardio: 86 }, w: 11, l: 2, d: 0 },
+      { id: 11, name: 'M. Dhimas Kurnia', nickname: 'The Ghost', division: "Men's Welterweight", heightCm: 177, weightKg: 77.1, origin: 'Mataram, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 73, defense: 84, cardio: 85 }, w: 9, l: 2, d: 0 },
+      { id: 12, name: 'Chairil Anshar', nickname: 'Chaides', division: "Men's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 82, grappling: 74, defense: 78, cardio: 80 }, w: 7, l: 4, d: 0 },
+      { id: 13, name: 'Abdul Haris', nickname: 'Risma', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Wrestling', stats: { striking: 75, grappling: 86, defense: 80, cardio: 78 }, w: 13, l: 8, d: 0 },
+      { id: 14, name: 'Suharto', nickname: 'Toto', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 76, defense: 77, cardio: 75 }, w: 6, l: 5, d: 0 },
+      { id: 15, name: 'Arya Yudha', nickname: 'Bima', division: "Men's Welterweight", heightCm: 176, weightKg: 77.1, origin: 'Bandung, Jawa Barat', style: 'All-Rounder / MMA', stats: { striking: 86, grappling: 86, defense: 84, cardio: 90 }, w: 10, l: 1, d: 0 },
+      { id: 34, name: 'Natsir', nickname: 'Cutpatkai', division: "Men's Welterweight", heightCm: 172, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing / All-Rounder MMA', stats: { striking: 85, grappling: 82, defense: 84, cardio: 86 }, w: 8, l: 2, d: 0 },
+
+      { id: 16, name: 'Maulana Ustadz', nickname: 'PM', division: "Men's Heavyweight", heightCm: 171, weightKg: 120.2, origin: 'Sragen, Jawa Tengah', style: 'Wrestling', stats: { striking: 81, grappling: 89, defense: 82, cardio: 79 }, w: 12, l: 3, d: 0 },
+      { id: 17, name: 'Muh Rasidin', nickname: 'Batu Karang', division: "Men's Heavyweight", heightCm: 169, weightKg: 120.2, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 86, grappling: 76, defense: 83, cardio: 80 }, w: 9, l: 4, d: 0 },
+      { id: 18, name: 'Nandy Aditya', nickname: 'Marinir', division: "Men's Heavyweight", heightCm: 167, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Muay Thai', stats: { striking: 89, grappling: 82, defense: 86, cardio: 87 }, w: 14, l: 2, d: 0 },
+      { id: 19, name: 'Krisna Aditya', nickname: 'Krisakti', division: "Men's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 83, grappling: 75, defense: 79, cardio: 80 }, w: 7, l: 3, d: 0 },
+      { id: 20, name: 'Baharudin', nickname: 'Pak Bahar', division: "Men's Heavyweight", heightCm: 164, weightKg: 120.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 75, grappling: 86, defense: 81, cardio: 76 }, w: 11, l: 7, d: 1 },
+      { id: 21, name: 'Markus Toraja', nickname: 'Anvil', division: "Men's Heavyweight", heightCm: 182, weightKg: 120.2, origin: 'Tana Toraja, Sulawesi Selatan', style: 'Sambo / Heavy Grappler', stats: { striking: 85, grappling: 94, defense: 87, cardio: 88 }, w: 13, l: 0, d: 0 },
+
+      { id: 22, name: 'Erma Oktayasa', nickname: 'The Viper', division: "Women's Strawweight", heightCm: 158, weightKg: 52.2, origin: 'Sumbawa, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 79, defense: 83, cardio: 87 }, w: 9, l: 2, d: 0 },
+      { id: 23, name: 'Prigel Sukmawati', nickname: 'Latuconsina', division: "Women's Strawweight", heightCm: 160, weightKg: 52.2, origin: 'Semarang, Jawa Tengah', style: 'Kickboxing', stats: { striking: 86, grappling: 72, defense: 80, cardio: 84 }, w: 7, l: 3, d: 0 },
+      { id: 24, name: 'Khalida Nuriah', nickname: 'The Velvet', division: "Women's Strawweight", heightCm: 156, weightKg: 52.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 76, grappling: 88, defense: 83, cardio: 85 }, w: 8, l: 3, d: 0 },
+      { id: 25, name: 'Rina Sari', nickname: 'Kobra', division: "Women's Strawweight", heightCm: 161, weightKg: 52.2, origin: 'Surabaya, Jawa Timur', style: 'Muay Thai', stats: { striking: 90, grappling: 76, defense: 83, cardio: 89 }, w: 10, l: 1, d: 0 },
+
+      { id: 26, name: 'Devi Natalia', nickname: 'Yang Mulia', division: "Women's Welterweight", heightCm: 167, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 85, grappling: 74, defense: 82, cardio: 83 }, w: 8, l: 3, d: 0 },
+      { id: 27, name: 'Eny Kurniawati', nickname: 'Nurbaiti', division: "Women's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Kickboxing', stats: { striking: 81, grappling: 76, defense: 79, cardio: 82 }, w: 6, l: 4, d: 0 },
+      { id: 28, name: 'Sarah Wijaya', nickname: 'The Iron Lady', division: "Women's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Medan, Sumatera Utara', style: 'Kickboxing', stats: { striking: 90, grappling: 74, defense: 86, cardio: 88 }, w: 11, l: 2, d: 0 },
+      { id: 29, name: 'Nadia Putri', nickname: 'Srikandi', division: "Women's Welterweight", heightCm: 166, weightKg: 77.1, origin: 'Malang, Jawa Timur', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 92, defense: 85, cardio: 86 }, w: 9, l: 1, d: 0 },
+
+      { id: 30, name: 'Siti Hasanah', nickname: 'Late Arrival', division: "Women's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Lombok Timur, NTB', style: 'All-Rounder / MMA', stats: { striking: 84, grappling: 78, defense: 79, cardio: 81 }, w: 7, l: 3, d: 0 },
+      { id: 31, name: 'Mega Kusuma', nickname: 'Tank', division: "Women's Heavyweight", heightCm: 174, weightKg: 120.2, origin: 'Jakarta, DKI Jakarta', style: 'Boxing', stats: { striking: 92, grappling: 74, defense: 80, cardio: 82 }, w: 10, l: 2, d: 0 },
+      { id: 32, name: 'Dewi Kartika', nickname: 'Garda', division: "Women's Heavyweight", heightCm: 172, weightKg: 120.2, origin: 'Solo, Jawa Tengah', style: 'Wrestling', stats: { striking: 79, grappling: 90, defense: 85, cardio: 90 }, w: 9, l: 2, d: 0 },
+      { id: 33, name: 'Lola Gunawan', nickname: 'Ratu', division: "Women's Heavyweight", heightCm: 173, weightKg: 120.2, origin: 'Denpasar, Bali', style: 'Muay Thai', stats: { striking: 89, grappling: 78, defense: 84, cardio: 86 }, w: 14, l: 4, d: 1 },
+    ];
+
+    const DIVISIONS = ['All', "Men's Lightweight", "Men's Welterweight", "Men's Heavyweight", "Women's Strawweight", "Women's Welterweight", "Women's Heavyweight"];
+    const STYLES = ['All', ...new Set(BASE_FIGHTERS.map((f) => f.style))];
+    const GALLERY_CATS = ['All', 'Intro', 'Signature', 'Striking', 'Kick', 'Grappling', 'Submission', 'Defense', 'Finish'];
+
+    let FIGHTERS = [];
+    let matchHistory = [];
+    let eventQueue = [];
+    let audioMuted = false;
+    let audioCtx = null;
+
+    let simTimer = null;
+    let introTimer = null;
+    let fightSpeedMs = 3000;
+    let isPaused = false;
+    let activeFightFinish = null;
+    let activeFightEvents = [];
+    let activeFightIndex = 0;
+    let activeFA = null;
+    let activeFB = null;
+    let activeForceTitle = false;
+    let activeOnComplete = null;
+    let isIntroPhase = false;
+    let isFinished = false;
+
+    let tournState = { division: "Men's Lightweight", sf1: null, sf2: null, w1: null, w2: null, champ: null };
+
+    const uiState = {
+      tab: 'roster', division: 'All', style: 'All', sigOnly: false, search: '',
+      galleryCat: 'All', simMode: 'quick', rankTab: 'standings',
+    };
+
+    function loadCareerData() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
+      FIGHTERS = BASE_FIGHTERS.map((bf) => {
+        const rec = saved?.records?.[bf.id];
+        return {
+          ...bf,
+          isSig: Boolean(bf.isSig),
+          w: rec ? rec.w : bf.w,
+          l: rec ? rec.l : bf.l,
+          d: rec ? rec.d : bf.d,
+          streak: rec ? rec.streak : (bf.w > bf.l ? Math.min(bf.w - bf.l, 5) : 0),
+          sigMoves: bf.isSig ? AGUNG_SIG_MOVES : [],
+          specMoves: getSpecialistMoves(bf.style),
+          basicMoves: BASIC_MOVES,
+        };
+      });
+      matchHistory = Array.isArray(saved?.history) ? saved.history : [];
+    }
+
+    function saveCareerData() {
+      const records = {};
+      FIGHTERS.forEach((f) => { records[f.id] = { w: f.w, l: f.l, d: f.d, streak: f.streak }; });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, history: matchHistory.slice(0, 60) })); } catch (e) {}
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playBell(times = 1) {
+      if (audioMuted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      for (let i = 0; i < times; i += 1) {
+        const t = ctx.currentTime + i * 0.28;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, t);
+        osc.frequency.exponentialRampToValueAtTime(660, t + 0.55);
+        gain.gain.setValueAtTime(0.28, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.7);
+      }
+    }
+
+    function playImpact(dmg = 10, isSig = false) {
+      if (audioMuted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isSig ? 'sawtooth' : 'square';
+      const baseFreq = isSig ? 180 : Math.max(90, 150 - dmg * 2);
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+      gain.gain.setValueAtTime(isSig ? 0.22 : 0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.18);
+    }
+
+    function speakAnnouncer(text) {
+      if (audioMuted || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.94; u.pitch = 0.85; u.lang = 'en-US';
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function updateMuteButtons() {
+      const iconOn = `<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      const iconOff = `<svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>`;
+      ['muteToggleBtnMobile', 'muteToggleBtnDesktop'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = audioMuted ? iconOff : iconOn;
+      });
+    }
+
+    ['muteToggleBtnMobile', 'muteToggleBtnDesktop'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        audioMuted = !audioMuted;
+        if (audioMuted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        updateMuteButtons();
+      });
+    });
+
+    function switchTab(tab) {
+      uiState.tab = tab;
+      ['roster', 'simulator', 'rankings'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.main-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'main-tab py-2.5 px-3 font-hud text-base font-black uppercase tracking-wider text-white bg-gradient-to-r from-crimson to-gold/80 transition sm:text-lg'
+          : 'main-tab py-2.5 px-3 font-hud text-base font-bold uppercase tracking-wider text-slate-400 hover:text-white transition sm:text-lg';
+      });
+      if (tab === 'rankings') renderRankings();
+    }
+
+    document.querySelectorAll('.main-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderPills(elId, items, active, onSelect) {
+      const box = document.getElementById(elId);
+      box.innerHTML = '';
+      items.forEach((val) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = val;
+        b.className = val === active
+          ? 'shrink-0 rounded bg-gradient-to-r from-crimson to-gold/85 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white'
+          : 'shrink-0 rounded border border-slate-600/40 bg-slatehud px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-gold/50';
+        b.addEventListener('click', () => onSelect(val));
+        box.appendChild(b);
+      });
+    }
+
+    function statBar(label, val, cls) {
+      return `<div><div class="flex justify-between text-[10px] font-bold uppercase"><span class="text-slate-400">${label}</span><span class="text-white">${val}</span></div><div class="mt-0.5 h-1.5 w-full bg-[#0b0d11]"><div class="h-full ${cls}" style="width:${val}%"></div></div></div>`;
+    }
+
+    function getDivisionChampion(div) {
+      const list = FIGHTERS.filter((f) => f.division === div).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.streak - a.streak);
+      return list[0] || null;
+    }
+
+    function renderRoster() {
+      renderPills('divisionPills', DIVISIONS, uiState.division, (v) => { uiState.division = v; renderRoster(); });
+      renderPills('stylePills', STYLES, uiState.style, (v) => { uiState.style = v; renderRoster(); });
+
+      const sigBtn = document.getElementById('sigOnlyBtn');
+      sigBtn.setAttribute('aria-pressed', String(uiState.sigOnly));
+      sigBtn.className = uiState.sigOnly
+        ? 'flex-1 rounded-lg border border-gold bg-gradient-to-r from-crimson to-gold px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-white sm:flex-initial'
+        : 'flex-1 rounded-lg border border-gold/50 bg-gold/10 px-3.5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/20 sm:flex-initial';
+
+      const q = uiState.search.trim().toLowerCase();
+      const filtered = FIGHTERS.filter((f) => {
+        if (uiState.division !== 'All' && f.division !== uiState.division) return false;
+        if (uiState.style !== 'All' && f.style !== uiState.style) return false;
+        if (uiState.sigOnly && !f.isSig) return false;
+        if (q && !`${f.name} ${f.nickname} ${f.origin} ${f.division} ${f.style}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('rosterCountBadge').textContent = `${filtered.length} / ${FIGHTERS.length}`;
+      const grid = document.getElementById('rosterGrid');
+      const empty = document.getElementById('rosterEmpty');
+      grid.innerHTML = '';
+
+      if (!filtered.length) { empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      filtered.forEach((f) => {
+        const champ = getDivisionChampion(f.division);
+        const isChamp = champ && champ.id === f.id;
+        const card = document.createElement('article');
+        card.className = `hud-card p-3 flex flex-col justify-between gap-2.5 ${f.isSig ? 'hud-card--sig' : ''}`;
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="relative aspect-[3/4] w-full overflow-hidden border border-slate-600/40 bg-[#0b0d11]">
+              <img
+                src="fighters/${f.id}.jpg"
+                data-fighter-id="${f.id}"
+                alt="${f.name} Poster"
+                onerror="window.handlePortraitError(this)"
+                class="h-full w-full object-cover object-top"
+                loading="lazy"
+              />
+              <div class="absolute top-2 left-2 flex flex-wrap gap-1">
+                ${isChamp ? '<span class="bg-gold px-2 py-0.5 font-hud text-xs font-black uppercase text-black shadow">CHAMP</span>' : ''}
+                ${f.isSig ? '<span class="bg-gradient-to-r from-crimson to-gold px-2 py-0.5 font-hud text-xs font-black uppercase text-white shadow">SIGNATURE</span>' : ''}
+              </div>
+              <div class="absolute bottom-2 right-2 bg-black/85 border border-slate-500/40 px-2 py-0.5 font-mono text-xs font-bold text-white">
+                ${f.w}-${f.l}-${f.d}
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-widest text-gold">${f.division}</p>
+              <h3 class="font-hud text-2xl font-black uppercase leading-none text-white">
+                ${f.name} <span class="text-gold">"${f.nickname}"</span>
+              </h3>
+              <p class="mt-0.5 text-xs text-slate-400">${f.heightCm} cm • ${f.weightKg} kg • ${f.origin}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 text-[10px] font-extrabold uppercase tracking-wider">
+              <span class="border border-slate-600/50 bg-[#0b0d11] px-2 py-0.5 text-slate-200">${f.style}</span>
+              ${f.streak > 1 ? `<span class="border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">${f.streak}W Streak</span>` : ''}
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 bg-[#0f131a] border border-slate-800 p-2.5">
+              ${statBar('STR', f.stats.striking, 'bg-gradient-to-r from-crimson to-red-400')}
+              ${statBar('GRP', f.stats.grappling, 'bg-gradient-to-r from-amber-600 to-gold')}
+              ${statBar('DEF', f.stats.defense, 'bg-gradient-to-r from-sky-600 to-sky-400')}
+              ${statBar('CRD', f.stats.cardio, 'bg-gradient-to-r from-emerald-600 to-emerald-400')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" data-detail="${f.id}" class="rounded border border-slate-600/60 bg-slatehud py-2 font-hud text-sm font-extrabold uppercase tracking-wider text-white hover:border-gold/60">
+              DETAIL
+            </button>
+            <button type="button" data-fight="${f.id}" class="hud-btn-primary py-2 font-hud text-sm font-black uppercase tracking-wider text-white">
+              FIGHT SIM
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => openDetailModal(Number(b.dataset.detail))));
+      grid.querySelectorAll('[data-fight]').forEach((b) => b.addEventListener('click', () => {
+        switchTab('simulator'); setSimMode('quick'); populateFightSelects(Number(b.dataset.fight));
+      }));
+    }
+
+    document.getElementById('rosterSearch').addEventListener('input', (e) => { uiState.search = e.target.value; renderRoster(); });
+    document.getElementById('sigOnlyBtn').addEventListener('click', () => { uiState.sigOnly = !uiState.sigOnly; renderRoster(); });
+    document.getElementById('resetRosterBtn').addEventListener('click', () => {
+      uiState.division = 'All'; uiState.style = 'All'; uiState.sigOnly = false; uiState.search = '';
+      document.getElementById('rosterSearch').value = ''; renderRoster();
+    });
+
+    const detailModal = document.getElementById('detailModal');
+    function openDetailModal(id) {
+      const f = FIGHTERS.find((x) => x.id === id);
+      if (!f) return;
+      document.getElementById('detailDivBadge').textContent = `${f.division} • ${f.weightKg} KG`;
+      document.getElementById('detailTitle').textContent = `${f.name} "${f.nickname}"`;
+      document.getElementById('detailMeta').textContent = `${f.heightCm} cm • ${f.origin} • ${f.style} • Record ${f.w}-${f.l}-${f.d}`;
+
+      const renderChips = (moves, styleCls) => moves.map((m) => `
+        <button type="button" data-prev-key="${m.comicKey}" data-prev-name="${m.name}" data-prev-tier="${m.tier}" data-prev-sig="${m.isSig ? '1' : '0'}"
+          class="rounded border px-2.5 py-1.5 text-xs font-extrabold uppercase tracking-wider transition hover:brightness-125 ${styleCls}">
+          ${m.name}
+        </button>
+      `).join('');
+
+      document.getElementById('detailContent').innerHTML = `
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="aspect-[3/4] overflow-hidden border border-slate-600/50 bg-[#0b0d11]">
+            <img src="fighters/${f.id}.jpg" data-fighter-id="${f.id}" alt="${f.name}" onerror="window.handlePortraitError(this)" class="h-full w-full object-cover object-top" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 rounded-lg border border-slate-700/60 bg-[#0b0d11] p-3 content-center">
+            ${statBar('Striking', f.stats.striking, 'bg-gradient-to-r from-crimson to-red-400')}
+            ${statBar('Grappling', f.stats.grappling, 'bg-gradient-to-r from-amber-600 to-gold')}
+            ${statBar('Defense', f.stats.defense, 'bg-gradient-to-r from-sky-600 to-sky-400')}
+            ${statBar('Cardio', f.stats.cardio, 'bg-gradient-to-r from-emerald-600 to-emerald-400')}
+            <div class="col-span-2 pt-2 text-[11px] text-slate-400">Ketuk <em>chip</em> jurus di bawah untuk melihat preview panel komiknya.</div>
+          </div>
+        </div>
+        ${f.sigMoves.length ? `<div class="space-y-1.5"><p class="text-[10px] font-black uppercase tracking-widest text-gold">Signature Moves (Eksklusif)</p><div class="flex flex-wrap gap-1.5">${renderChips(f.sigMoves, 'border-gold bg-gradient-to-r from-crimson/80 to-gold/30 text-white')}</div></div>` : ''}
+        <div class="space-y-1.5"><p class="text-[10px] font-black uppercase tracking-widest text-red-400">Specialist Moves (${f.style})</p><div class="flex flex-wrap gap-1.5">${renderChips(f.specMoves, 'border-crimson/70 bg-crimson/15 text-red-100')}</div></div>
+        <div class="space-y-1.5"><p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Basic / Universal Moves</p><div class="flex flex-wrap gap-1.5">${renderChips(f.basicMoves, 'border-slate-600 bg-slatehud text-slate-200')}</div></div>
+      `;
+
+      document.getElementById('detailContent').querySelectorAll('[data-prev-key]').forEach((btn) => {
+        btn.addEventListener('click', () => openMovePreview(btn.dataset.prevKey, btn.dataset.prevName, btn.dataset.prevTier, btn.dataset.prevSig === '1'));
+      });
+      detailModal.classList.remove('hidden'); detailModal.classList.add('flex');
+    }
+    document.getElementById('closeDetailBtn').addEventListener('click', () => { detailModal.classList.add('hidden'); detailModal.classList.remove('flex'); });
+
+    const movePreviewPopup = document.getElementById('movePreviewPopup');
+    function openMovePreview(key, name, tier, isSig) {
+      document.getElementById('movePrevTier').textContent = `${tier} Move`;
+      document.getElementById('movePrevName').textContent = name;
+      document.getElementById('movePrevFile').textContent = `comics/${key}`;
+      document.getElementById('movePrevFrame').className = `stage-frame rounded-lg ${isSig ? 'stage-frame--sig' : ''}`;
+      const img = document.getElementById('movePrevImg');
+      img.dataset.comicKey = key; img.onerror = () => window.handleComicError(img); img.src = `comics/${key}`;
+      movePreviewPopup.classList.remove('hidden'); movePreviewPopup.classList.add('flex');
+    }
+    document.getElementById('closeMovePrevBtn').addEventListener('click', () => { movePreviewPopup.classList.add('hidden'); movePreviewPopup.classList.remove('flex'); });
+
+    const galleryModal = document.getElementById('galleryModal');
+    function renderGallery() {
+      renderPills('galleryFilterBar', GALLERY_CATS, uiState.galleryCat, (v) => { uiState.galleryCat = v; renderGallery(); });
+      const list = uiState.galleryCat === 'All' ? COMIC_PANELS : COMIC_PANELS.filter((p) => p.category === uiState.galleryCat);
+      document.getElementById('galleryGrid').innerHTML = list.map((p) => `
+        <div class="rounded-lg border ${p.isSig ? 'border-gold bg-[#261114]' : 'border-slate-700 bg-[#0b0d11]'} p-2.5 space-y-2">
+          <div class="stage-frame ${p.isSig ? 'stage-frame--sig' : ''}">
+            <img src="comics/${p.key}" data-comic-key="${p.key}" alt="${p.label}" onerror="window.handleComicError(this)" class="h-full w-full object-cover" loading="lazy" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div><p class="font-hud text-lg font-black uppercase leading-none text-white">${p.label}</p><p class="font-mono text-[10px] text-slate-400">comics/${p.key}</p></div>
+            <span class="rounded px-2 py-0.5 text-[10px] font-extrabold uppercase ${p.isSig ? 'bg-gold text-black' : 'bg-slatehud text-gold'}">${p.category}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    ['openGalleryBtnMobile', 'openGalleryBtnDesktop'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => { renderGallery(); galleryModal.classList.remove('hidden'); galleryModal.classList.add('flex'); });
+    });
+    document.getElementById('closeGalleryBtn').addEventListener('click', () => { galleryModal.classList.add('hidden'); galleryModal.classList.remove('flex'); });
+
+    const selRed = document.getElementById('selCornerRed');
+    const selBlue = document.getElementById('selCornerBlue');
+
+    function setSimMode(mode) {
+      uiState.simMode = mode;
+      document.getElementById('simQuickPanel').classList.toggle('hidden', mode !== 'quick');
+      document.getElementById('simEventPanel').classList.toggle('hidden', mode !== 'event');
+      document.getElementById('simTournamentPanel').classList.toggle('hidden', mode !== 'tournament');
+      document.querySelectorAll('.sim-mode-btn').forEach((b) => {
+        b.className = b.dataset.simmode === mode
+          ? 'sim-mode-btn rounded px-2.5 py-2 font-hud text-sm font-black uppercase tracking-wider bg-crimson text-white'
+          : 'sim-mode-btn rounded px-2.5 py-2 font-hud text-sm font-bold uppercase tracking-wider text-slate-400 hover:text-white';
+      });
+      if (mode === 'event') renderEventQueue();
+      if (mode === 'tournament') {
+        if (!tournState.sf1) generateTournament(document.getElementById('tournDivisionSelect').value || "Men's Lightweight");
+        else renderTournamentBracket();
+      }
+    }
+    document.querySelectorAll('.sim-mode-btn').forEach((b) => b.addEventListener('click', () => setSimMode(b.dataset.simmode)));
+
+    // Tournament Functions
+    const tournDivSel = document.getElementById('tournDivisionSelect');
+    tournDivSel.innerHTML = DIVISIONS.slice(1).map((d) => `<option value="${d}">${d}</option>`).join('');
+    tournDivSel.addEventListener('change', () => generateTournament(tournDivSel.value));
+    document.getElementById('generateTournBtn').addEventListener('click', () => generateTournament(tournDivSel.value));
+
+    function generateTournament(division) {
+      const pool = [...FIGHTERS.filter((f) => f.division === division)].sort(() => Math.random() - 0.5).slice(0, 4);
+      if (pool.length < 4) return;
+      tournState = { division, sf1: [pool[0], pool[1]], sf2: [pool[2], pool[3]], w1: null, w2: null, champ: null };
+      renderTournamentBracket();
+    }
+
+    function renderTournamentBracket() {
+      const box = document.getElementById('tournBracketView');
+      const { sf1, sf2, w1, w2, champ } = tournState;
+      const renderSlot = (title, pair, winner, btnId, btnLabel, disabled) => `
+        <div class="rounded-xl border ${winner ? 'border-emerald-500/50' : 'border-slate-700'} bg-[#0b0d11] p-3 space-y-2 flex flex-col justify-between">
+          <div>
+            <p class="text-[10px] font-black uppercase tracking-widest text-gold mb-1.5">${title}</p>
+            ${pair ? `
+              <div class="space-y-1 text-xs">
+                <div class="rounded px-2 py-1.5 font-bold ${winner && winner.id === pair[0].id ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'bg-charcoal text-white'}">
+                  ${pair[0].name} <span class="text-gold">"${pair[0].nickname}"</span>
+                </div>
+                <div class="text-center font-hud text-xs font-black text-slate-500">VS</div>
+                <div class="rounded px-2 py-1.5 font-bold ${winner && winner.id === pair[1].id ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'bg-charcoal text-white'}">
+                  ${pair[1].name} <span class="text-gold">"${pair[1].nickname}"</span>
+                </div>
+              </div>
+            ` : `<p class="text-xs italic text-slate-500 py-4 text-center">Menunggu pemenang Semifinal...</p>`}
+          </div>
+          ${pair && !winner ? `<button type="button" id="${btnId}" ${disabled ? 'disabled' : ''} class="hud-btn-primary w-full py-2 font-hud text-sm font-black uppercase text-white">${btnLabel}</button>` : ''}
+          ${winner && title.includes('FINAL') ? `<p class="text-center font-hud text-base font-black text-gold pt-1">👑 JUARA: ${winner.nickname.toUpperCase()}</p>` : ''}
+        </div>
+      `;
+
+      box.innerHTML =
+        renderSlot('SEMIFINAL 1', sf1, w1, 'btnPlaySF1', 'MULAI SEMIFINAL 1', false) +
+        renderSlot('SEMIFINAL 2', sf2, w2, 'btnPlaySF2', 'MULAI SEMIFINAL 2', false) +
+        renderSlot('FINAL PEREBUTAN SABUK', (w1 && w2) ? [w1, w2] : null, champ, 'btnPlayFinal', '★ FINAL TITLE FIGHT', !(w1 && w2));
+
+      const b1 = document.getElementById('btnPlaySF1');
+      if (b1) b1.addEventListener('click', () => runSingleFight(sf1[0], sf1[1], (w) => { tournState.w1 = w; renderTournamentBracket(); }, false));
+      const b2 = document.getElementById('btnPlaySF2');
+      if (b2) b2.addEventListener('click', () => runSingleFight(sf2[0], sf2[1], (w) => { tournState.w2 = w; renderTournamentBracket(); }, false));
+      const bf = document.getElementById('btnPlayFinal');
+      if (bf) bf.addEventListener('click', () => runSingleFight(w1, w2, (w) => { tournState.champ = w; renderTournamentBracket(); }, true));
+    }
+
+    function populateFightSelects(aId = null, bId = null) {
+      const redId = aId || Number(selRed.value) || 1;
+      selRed.innerHTML = FIGHTERS.map((f) => `<option value="${f.id}">${f.name} "${f.nickname}" (${f.division})</option>`).join('');
+      selRed.value = String(redId);
+      const bluePool = FIGHTERS.filter((f) => f.id !== redId);
+      const blueId = (bId && bId !== redId) ? bId : (bluePool.find((x) => x.division === FIGHTERS.find((r) => r.id === redId).division)?.id || bluePool[0].id);
+      selBlue.innerHTML = bluePool.map((f) => `<option value="${f.id}">${f.name} "${f.nickname}" (${f.division})</option>`).join('');
+      selBlue.value = String(blueId);
+      updateMatchupIndicator();
+      updateMiniPreview();
+    }
+
+    function updateMiniPreview() {
+      const a = FIGHTERS.find((f) => f.id === Number(selRed.value));
+      const b = FIGHTERS.find((f) => f.id === Number(selBlue.value));
+      if (!a || !b) return;
+      const rImg = document.getElementById('previewRedImg');
+      const bImg = document.getElementById('previewBlueImg');
+      rImg.dataset.fighterId = a.id; rImg.onerror = () => window.handlePortraitError(rImg); rImg.src = `fighters/${a.id}.jpg`;
+      bImg.dataset.fighterId = b.id; bImg.onerror = () => window.handlePortraitError(bImg); bImg.src = `fighters/${b.id}.jpg`;
+    }
+
+    function isTitleFight(fA, fB) {
+      if (fA.division !== fB.division) return false;
+      const divRanked = FIGHTERS.filter((f) => f.division === fA.division).sort((a, b) => (b.w - b.l) - (a.w - a.l));
+      return (divRanked[0]?.id === fA.id && divRanked[1]?.id === fB.id) || (divRanked[0]?.id === fB.id && divRanked[1]?.id === fA.id);
+    }
+
+    function updateMatchupIndicator() {
+      const a = FIGHTERS.find((f) => f.id === Number(selRed.value));
+      const b = FIGHTERS.find((f) => f.id === Number(selBlue.value));
+      if (!a || !b) return;
+      const ind = document.getElementById('matchupIndicator');
+      if (isTitleFight(a, b)) ind.innerHTML = `<span class="bg-gold text-black px-2 py-0.5 font-black">★ TITLE FIGHT</span> ${a.division} Championship`;
+      else ind.textContent = a.division === b.division ? `${a.division} Bout` : `Catchweight Open Bout`;
+    }
+
+    selRed.addEventListener('change', () => populateFightSelects(Number(selRed.value)));
+    selBlue.addEventListener('change', () => { updateMatchupIndicator(); updateMiniPreview(); });
+
+    document.getElementById('randomBoutBtn').addEventListener('click', () => {
+      const a = FIGHTERS[Math.floor(Math.random() * FIGHTERS.length)];
+      const same = FIGHTERS.filter((f) => f.division === a.division && f.id !== a.id);
+      const b = same[Math.floor(Math.random() * same.length)] || FIGHTERS.find((x) => x.id !== a.id);
+      populateFightSelects(a.id, b.id);
+    });
+
+    function renderEventQueue() {
+      const box = document.getElementById('eventQueueList');
+      if (!eventQueue.length) {
+        box.innerHTML = `<p class="col-span-full text-xs text-slate-400 italic py-2">Antrean kosong. Tambah dari Quick Fight (+ Queue Card) atau tekan Auto-Fill 3 Bouts.</p>`;
+        return;
+      }
+      box.innerHTML = eventQueue.map((q, idx) => {
+        const a = FIGHTERS.find((f) => f.id === q.aId);
+        const b = FIGHTERS.find((f) => f.id === q.bId);
+        return `
+          <div class="rounded-lg border border-slate-700 bg-[#0b0d11] p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-black uppercase text-gold">${idx === eventQueue.length - 1 ? 'MAIN EVENT' : `BOUT ${idx + 1}`}</p>
+              <p class="font-hud text-base font-black text-white">${a.nickname} vs ${b.nickname}</p>
+              <p class="text-[10px] text-slate-400">${a.division}</p>
+            </div>
+            <button type="button" data-rm="${idx}" class="rounded bg-slatehud px-2 py-1 text-[10px] font-bold text-red-300 hover:bg-crimson/30">✕</button>
+          </div>`;
+      }).join('');
+      box.querySelectorAll('[data-rm]').forEach((btn) => btn.addEventListener('click', () => { eventQueue.splice(Number(btn.dataset.rm), 1); renderEventQueue(); }));
+    }
+
+    document.getElementById('queueToEventBtn').addEventListener('click', () => {
+      if (eventQueue.length >= 4) eventQueue.shift();
+      eventQueue.push({ aId: Number(selRed.value), bId: Number(selBlue.value) });
+      setSimMode('event');
+    });
+
+    document.getElementById('autoFillEventBtn').addEventListener('click', () => {
+      eventQueue = [];
+      ["Women's Strawweight", "Men's Welterweight", "Men's Lightweight"].forEach((d) => {
+        const ranked = FIGHTERS.filter((f) => f.division === d).sort((a, b) => (b.w - b.l) - (a.w - a.l));
+        if (ranked.length >= 2) eventQueue.push({ aId: ranked[0].id, bId: ranked[1].id });
+      });
+      renderEventQueue();
+    });
+
+    function stopAllTimers() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+    }
+
+    function updateStageVisual(comicKey, isSig, callout, tag, caption) {
+      const frame = document.getElementById('stageFrame');
+      const img = document.getElementById('stageImg');
+      const co = document.getElementById('stageCallout');
+      frame.className = `stage-frame mx-auto w-full rounded-xl ${isSig ? 'stage-frame--sig' : ''}`;
+      img.classList.remove('animate-stage'); void img.offsetWidth;
+      img.dataset.comicKey = comicKey; img.onerror = () => window.handleComicError(img); img.src = `comics/${comicKey}`;
+      img.classList.add('animate-stage');
+
+      co.textContent = callout; co.classList.remove('hidden', 'animate-callout'); void co.offsetWidth; co.classList.add('animate-callout');
+      document.getElementById('stageCaptionTag').textContent = tag;
+      document.getElementById('stageCaptionText').textContent = caption;
+    }
+
+    function renderTaleOfTheTape(fA, fB) {
+      const row = (label, vA, vB) => `
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-b border-white/10 pb-0.5 text-[10px] sm:text-xs">
+          <div class="text-right font-bold text-red-200 truncate">${vA}</div>
+          <div class="px-1.5 text-[9px] font-black uppercase tracking-widest text-gold text-center">${label}</div>
+          <div class="text-left font-bold text-amber-200 truncate">${vB}</div>
+        </div>
+      `;
+      const statCompare = (label, sA, sB) => `
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+          <div class="flex items-center justify-end gap-1">
+            <span class="text-[10px] font-mono font-bold text-white">${sA}</span>
+            <div class="w-12 sm:w-24 h-1.5 bg-slate-800 rounded overflow-hidden flex justify-end">
+              <div class="h-full bg-crimson" style="width:${sA}%"></div>
+            </div>
+          </div>
+          <span class="text-[9px] font-black uppercase text-slate-300 w-7 text-center">${label}</span>
+          <div class="flex items-center gap-1">
+            <div class="w-12 sm:w-24 h-1.5 bg-slate-800 rounded overflow-hidden">
+              <div class="h-full bg-gold" style="width:${sB}%"></div>
+            </div>
+            <span class="text-[10px] font-mono font-bold text-white">${sB}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('taleOfTheTapeBody').innerHTML = `
+        <div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4">
+          <div class="w-16 sm:w-28 aspect-[3/4] overflow-hidden rounded-lg border-2 border-crimson bg-[#0b0d11] shadow-lg">
+            <img src="fighters/${fA.id}.jpg" data-fighter-id="${fA.id}" alt="${fA.name}" onerror="window.handlePortraitError(this)" class="h-full w-full object-cover object-top" />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 mb-1">
+              <div class="text-right min-w-0"><p class="font-hud text-sm sm:text-xl font-black text-white leading-none truncate">${fA.name}</p><p class="text-[9px] font-bold text-red-400 truncate">"${fA.nickname}"</p></div>
+              <div class="font-hud text-base sm:text-xl font-black text-gold px-1">VS</div>
+              <div class="text-left min-w-0"><p class="font-hud text-sm sm:text-xl font-black text-white leading-none truncate">${fB.name}</p><p class="text-[9px] font-bold text-gold truncate">"${fB.nickname}"</p></div>
+            </div>
+            ${row('REKOR', `${fA.w}-${fA.l}-${fA.d}`, `${fB.w}-${fB.l}-${fB.d}`)}
+            ${row('TB / BB', `${fA.heightCm}/${fA.weightKg}`, `${fB.heightCm}/${fB.weightKg}`)}
+            ${row('GAYA', fA.style, fB.style)}
+            <div class="pt-1 space-y-0.5">
+              ${statCompare('STR', fA.stats.striking, fB.stats.striking)}
+              ${statCompare('GRP', fA.stats.grappling, fB.stats.grappling)}
+              ${statCompare('DEF', fA.stats.defense, fB.stats.defense)}
+              ${statCompare('CRD', fA.stats.cardio, fB.stats.cardio)}
+            </div>
+          </div>
+          <div class="w-16 sm:w-28 aspect-[3/4] overflow-hidden rounded-lg border-2 border-gold bg-[#0b0d11] shadow-lg">
+            <img src="fighters/${fB.id}.jpg" data-fighter-id="${fB.id}" alt="${fB.name}" onerror="window.handlePortraitError(this)" class="h-full w-full object-cover object-top" />
+          </div>
+        </div>
+      `;
+    }
+
+    function finishActiveFight() {
+      if (isFinished || !activeFightFinish) return;
+      isFinished = true;
+      isPaused = false;
+      stopAllTimers();
+      playBell(3);
+
+      document.getElementById('taleOfTheTapeOverlay').classList.add('hidden');
+      document.getElementById('btnSkipIntro').classList.add('hidden');
+      document.getElementById('btnSkipToResult').classList.add('hidden');
+      document.getElementById('btnPauseToggle').classList.add('hidden');
+
+      const finish = activeFightFinish;
+      const wasTitleFight = activeForceTitle || isTitleFight(activeFA, activeFB);
+      finish.winner.w += 1; finish.winner.streak += 1;
+      finish.loser.l += 1; finish.loser.streak = 0;
+
+      // Hitung statistik pasca-laga
+      const statsA = { hits: 0, dmg: 0, def: 0, sig: 0 };
+      const statsB = { hits: 0, dmg: 0, def: 0, sig: 0 };
+      activeFightEvents.forEach((ev) => {
+        const s = ev.att.id === activeFA.id ? statsA : statsB;
+        if (ev.dmg > 0) { s.hits += 1; s.dmg += ev.dmg; } else { s.def += 1; }
+        if (ev.move.isSig) s.sig += 1;
+      });
+
+      matchHistory.unshift({
+        date: new Date().toLocaleDateString('id-ID'),
+        division: activeFA.division === activeFB.division ? activeFA.division : 'Catchweight',
+        red: `${activeFA.name} "${activeFA.nickname}"`, blue: `${activeFB.name} "${activeFB.nickname}"`,
+        winner: `${finish.winner.name} "${finish.winner.nickname}"`,
+        method: finish.method, round: finish.round, score: `${finish.scoreA}-${finish.scoreB}`,
+      });
+      saveCareerData();
+      renderRoster();
+
+      const shareText = `🔥 KSC LIVE RESULT ${wasTitleFight ? '(TITLE FIGHT) ' : ''}🔥\n${activeFA.name} "${activeFA.nickname}" vs ${activeFB.name} "${activeFB.nickname}"\n🏆 Winner: ${finish.winner.name} "${finish.winner.nickname}" via ${finish.method} (R${finish.round})\n📊 Score: ${finish.scoreA} - ${finish.scoreB}`;
+
+      const rb = document.getElementById('stageResultBanner');
+      const showWinnerAnnouncement = () => {
+        updateStageVisual(
+          wasTitleFight ? 'champion_belt.jpg' : 'ref_winner.jpg',
+          true,
+          wasTitleFight ? 'AND NEW!' : 'WINNER!',
+          `${wasTitleFight ? 'NEW KSC CHAMPION' : 'OFFICIAL ANNOUNCEMENT'} • RONDE ${finish.round}`,
+          `${finish.winner.name} "${finish.winner.nickname}" wins by ${finish.method}`
+        );
+        speakAnnouncer(
+          wasTitleFight
+            ? `And new KSC Champion, by ${finish.method}, ${finish.winner.name}!`
+            : `Your winner, by ${finish.method}, ${finish.winner.name}!`
+        );
+        rb.innerHTML = `
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-widest text-gold">${wasTitleFight ? '★ NEW CHAMPION • ' : ''}Winner by ${finish.method} (R${finish.round})</p>
+            <p class="font-hud text-3xl sm:text-4xl font-black uppercase text-white">${finish.winner.name} "${finish.winner.nickname}"</p>
+            <p class="text-xs text-slate-300">Judge Score: ${activeFA.nickname} ${finish.scoreA} — ${finish.scoreB} ${activeFB.nickname}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 max-w-md mx-auto rounded-lg border border-slate-700 bg-[#0b0d11] p-2 text-[11px]">
+            <div class="text-right font-bold text-red-300">${statsA.hits} Hits • ${statsA.dmg} DMG</div>
+            <div class="text-center font-black text-slate-400 uppercase text-[10px]">STATISTIK</div>
+            <div class="text-left font-bold text-amber-300">${statsB.hits} Hits • ${statsB.dmg} DMG</div>
+            <div class="text-right text-slate-300">${statsA.def} Def • ${statsA.sig} Sig</div>
+            <div class="text-center font-black text-slate-400 uppercase text-[10px]">AKSI</div>
+            <div class="text-left text-slate-300">${statsB.def} Def • ${statsB.sig} Sig</div>
+          </div>
+          <button type="button" id="btnShareResultWA" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/60 bg-emerald-600/20 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300 hover:bg-emerald-600/35">
+            📋 Salin Hasil (WA)
+          </button>
+        `;
+        rb.classList.remove('hidden');
+
+        const shareBtn = document.getElementById('btnShareResultWA');
+        if (shareBtn) {
+          shareBtn.addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareText).then(() => {
+                shareBtn.textContent = '✅ Tersalin ke Clipboard!';
+                setTimeout(() => { shareBtn.textContent = '📋 Salin Hasil (WA)'; }, 2000);
+              }).catch(() => {});
+            } else {
+              prompt('Salin hasil pertandingan:', shareText);
+            }
+          });
+        }
+
+        if (activeOnComplete) {
+          const cb = activeOnComplete;
+          const w = finish.winner;
+          activeOnComplete = null;
+          introTimer = setTimeout(() => cb(w), 3500);
+        }
+      };
+
+      if (finish.comicKey !== 'ref_winner.jpg') {
+        updateStageVisual(
+          finish.comicKey, true,
+          finish.method === 'KO/TKO' ? 'K.O.!' : 'TAP!',
+          `FINISH • RONDE ${finish.round}`,
+          `${finish.winner.nickname} finishes it by ${finish.method}!`
+        );
+        introTimer = setTimeout(showWinnerAnnouncement, 3000);
+      } else {
+        showWinnerAnnouncement();
+      }
+    }
+
+    function showNextFightEvent() {
+      if (isPaused) return;
+      if (activeFightIndex >= activeFightEvents.length) {
+        finishActiveFight();
+        return;
+      }
+      const ev = activeFightEvents[activeFightIndex];
+      const panel = COMIC_MAP[ev.move.comicKey] || { sfx: 'IMPACT!' };
+      updateStageVisual(
+        ev.move.comicKey, Boolean(ev.move.isSig), panel.sfx,
+        `R${ev.round} ${ev.clock} • ${ev.move.tier.toUpperCase()}`,
+        `${ev.att.nickname} — ${ev.move.name} ${ev.dmg > 0 ? `(-${ev.dmg} HP)` : '(DEFENSE)'}`
+      );
+      playImpact(ev.dmg, Boolean(ev.move.isSig));
+
+      document.getElementById('stageRoundText').textContent = `R${ev.round}`;
+      document.getElementById('stageClockText').textContent = ev.clock;
+      document.getElementById('stageScoreText').textContent = `${ev.scoreA}-${ev.scoreB}`;
+      document.getElementById('stageHpRedBar').style.width = `${ev.hpA}%`;
+      document.getElementById('stageHpBlueBar').style.width = `${ev.hpB}%`;
+      document.getElementById('stageHpRedText').textContent = `${ev.hpA}`;
+      document.getElementById('stageHpBlueText').textContent = `${ev.hpB}`;
+      document.getElementById('stageStmRedBar').style.width = `${ev.stmA}%`;
+      document.getElementById('stageStmBlueBar').style.width = `${ev.stmB}%`;
+      document.getElementById('stageStmRedText').textContent = `${ev.stmA}%`;
+      document.getElementById('stageStmBlueText').textContent = `${ev.stmB}%`;
+
+      const line = document.createElement('p');
+      line.className = `border-l-2 pl-2 py-0.5 ${ev.move.isSig ? 'border-gold text-amber-200 font-bold' : 'border-slate-600 text-slate-300'}`;
+      line.innerHTML = `<span class="font-mono text-[10px] text-gold">R${ev.round} ${ev.clock}</span> — <strong>${ev.att.nickname}</strong>: ${ev.move.name} ${ev.dmg > 0 ? `<span class="text-red-400 font-bold">(-${ev.dmg} HP)</span>` : '<span class="text-sky-300">(Blocked/Evaded)</span>'}`;
+      document.getElementById('playByPlayLog').prepend(line);
+      document.getElementById('logCountText').textContent = `${activeFightIndex + 1} Events`;
+      activeFightIndex += 1;
+    }
+
+    function startFightActionLoop() {
+      isIntroPhase = false;
+      isPaused = false;
+      stopAllTimers();
+      document.getElementById('taleOfTheTapeOverlay').classList.add('hidden');
+      document.getElementById('btnSkipIntro').classList.add('hidden');
+      document.getElementById('btnSkipToResult').classList.remove('hidden');
+      const pBtn = document.getElementById('btnPauseToggle');
+      pBtn.classList.remove('hidden');
+      pBtn.textContent = '⏸ Pause';
+      playBell(1);
+      showNextFightEvent();
+      simTimer = setInterval(showNextFightEvent, fightSpeedMs);
+    }
+
+    function runSingleFight(fA, fB, onComplete, forceTitle = false) {
+      stopAllTimers();
+      isFinished = false;
+      isPaused = false;
+      isIntroPhase = true;
+      activeFA = fA; activeFB = fB;
+      activeForceTitle = Boolean(forceTitle);
+      activeOnComplete = onComplete || null;
+
+      const wasTitle = activeForceTitle || isTitleFight(fA, fB);
+      const modal = document.getElementById('fightModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('modalBoutBadge').textContent = wasTitle
+        ? `★ TITLE FIGHT • ${fA.division.toUpperCase()}`
+        : `KSC LIVE • ${fA.division.toUpperCase()}`;
+
+      document.getElementById('playByPlayLog').innerHTML = '';
+      document.getElementById('logCountText').textContent = '0 Events';
+      document.getElementById('stageResultBanner').classList.add('hidden');
+      document.getElementById('btnSkipIntro').classList.remove('hidden');
+      document.getElementById('btnSkipToResult').classList.remove('hidden');
+      document.getElementById('btnPauseToggle').classList.add('hidden');
+
+      const avRed = document.getElementById('stageAvatarRed');
+      const avBlue = document.getElementById('stageAvatarBlue');
+      avRed.dataset.fighterId = fA.id; avRed.onerror = () => window.handlePortraitError(avRed); avRed.src = `fighters/${fA.id}.jpg`;
+      avBlue.dataset.fighterId = fB.id; avBlue.onerror = () => window.handlePortraitError(avBlue); avBlue.src = `fighters/${fB.id}.jpg`;
+
+      document.getElementById('stageNameRed').textContent = `${fA.name} "${fA.nickname}"`;
+      document.getElementById('stageNameBlue').textContent = `${fB.name} "${fB.nickname}"`;
+      document.getElementById('stageHpRedBar').style.width = '100%';
+      document.getElementById('stageHpBlueBar').style.width = '100%';
+      document.getElementById('stageHpRedText').textContent = '100';
+      document.getElementById('stageHpBlueText').textContent = '100';
+      document.getElementById('stageStmRedBar').style.width = '100%';
+      document.getElementById('stageStmBlueBar').style.width = '100%';
+      document.getElementById('stageStmRedText').textContent = '100%';
+      document.getElementById('stageStmBlueText').textContent = '100%';
+      document.getElementById('stageRoundText').textContent = 'PRE';
+      document.getElementById('stageClockText').textContent = '05:00';
+      document.getElementById('stageScoreText').textContent = 'TAPE';
+
+      const stA = { hp: 100, stm: 100, score: 0 };
+      const stB = { hp: 100, stm: 100, score: 0 };
+      activeFightEvents = [];
+      activeFightFinish = null;
+      activeFightIndex = 0;
+
+      for (let r = 1; r <= 3; r += 1) {
+        let dmgA = 0; let dmgB = 0;
+        for (let ex = 1; ex <= 4; ex += 1) {
+          const clock = `0${5 - ex}:${ex % 2 === 0 ? '18' : '42'}`;
+          const aTurn = Math.random() >= 0.48;
+          const att = aTurn ? fA : fB;
+          const def = aTurn ? fB : fA;
+          const attSt = aTurn ? stA : stB;
+          const defSt = aTurn ? stB : stA;
+
+          let move;
+          if (att.isSig && (defSt.hp < 58 || r >= 2) && Math.random() < 0.42) {
+            move = att.sigMoves[Math.floor(Math.random() * att.sigMoves.length)];
+          } else if (Math.random() < 0.58) {
+            move = att.specMoves[Math.floor(Math.random() * att.specMoves.length)];
+          } else {
+            move = att.basicMoves[Math.floor(Math.random() * att.basicMoves.length)];
+          }
+
+          const isDef = move.type === 'defense';
+          const dmg = isDef ? 0 : Math.max(5, Math.round((att.stats.striking * 0.14 + att.stats.grappling * 0.08 - def.stats.defense * 0.1) + Math.random() * 10 + (move.isSig ? 8 : 0)));
+          defSt.hp = Math.max(0, defSt.hp - dmg);
+          attSt.stm = Math.max(15, attSt.stm - (isDef ? 4 : 9));
+          if (aTurn) dmgA += dmg; else dmgB += dmg;
+
+          activeFightEvents.push({ round: r, clock, att, def, move, dmg, hpA: stA.hp, hpB: stB.hp, stmA: stA.stm, stmB: stB.stm, scoreA: stA.score, scoreB: stB.score });
+
+          if (defSt.hp <= 0) {
+            activeFightFinish = {
+              winner: att, loser: def,
+              method: (move.type === 'sub' || move.type === 'grapple') ? 'Submission' : 'KO/TKO',
+              round: r, scoreA: stA.score + (dmgA >= dmgB ? 10 : 9), scoreB: stB.score + (dmgB > dmgA ? 10 : 9),
+              comicKey: (move.type === 'sub') ? 'submission.jpg' : 'ko.jpg',
+            };
+            break;
+          }
+        }
+        if (activeFightFinish) break;
+        stA.score += dmgA >= dmgB ? 10 : 9;
+        stB.score += dmgB > dmgA ? 10 : 9;
+        stA.stm = Math.min(100, stA.stm + 18);
+        stB.stm = Math.min(100, stB.stm + 18);
+      }
+
+      if (!activeFightFinish) {
+        const winner = stA.score >= stB.score ? fA : fB;
+        const loser = winner.id === fA.id ? fB : fA;
+        activeFightFinish = { winner, loser, method: stA.score === stB.score ? 'Split Decision' : 'Unanimous Decision', round: 3, scoreA: stA.score, scoreB: stB.score, comicKey: 'ref_winner.jpg' };
+      }
+
+      renderTaleOfTheTape(fA, fB);
+      document.getElementById('taleOfTheTapeOverlay').classList.remove('hidden');
+      updateStageVisual('introduction.jpg', false, 'TAPE', 'PRE-FIGHT DATA', `${fA.name} vs ${fB.name}`);
+      speakAnnouncer(`Main event comparison. ${fA.name} versus ${fB.name}.`);
+
+      introTimer = setTimeout(() => {
+        if (!isIntroPhase) return;
+        document.getElementById('taleOfTheTapeOverlay').classList.add('hidden');
+        document.getElementById('stageScoreText').textContent = 'FACEOFF';
+        updateStageVisual('faceoff.jpg', false, 'VS!', 'FIGHTER INTRODUCTION', `${fA.name} VS ${fB.name}`);
+        speakAnnouncer(`Fighting out of the red corner, ${fA.name}. Fighting out of the blue corner, ${fB.name}.`);
+
+        introTimer = setTimeout(() => {
+          if (isIntroPhase) startFightActionLoop();
+        }, 3500);
+      }, 4000);
+    }
+
+    document.getElementById('btnPauseToggle').addEventListener('click', () => {
+      if (isIntroPhase || isFinished) return;
+      isPaused = !isPaused;
+      document.getElementById('btnPauseToggle').textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+    });
+
+    document.getElementById('btnSpeedToggle').addEventListener('click', () => {
+      fightSpeedMs = fightSpeedMs === 3000 ? 1400 : 3000;
+      document.getElementById('btnSpeedToggle').textContent = fightSpeedMs === 3000 ? '1x Normal' : '2x Cepat';
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = setInterval(showNextFightEvent, fightSpeedMs);
+      }
+    });
+
+    document.getElementById('btnSkipIntro').addEventListener('click', () => {
+      if (isIntroPhase) startFightActionLoop();
+    });
+
+    document.getElementById('btnSkipToResult').addEventListener('click', () => {
+      finishActiveFight();
+    });
+
+    document.getElementById('closeFightModalBtn').addEventListener('click', () => {
+      stopAllTimers();
+      isPaused = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('fightModal').classList.add('hidden');
+      document.getElementById('fightModal').classList.remove('flex');
+    });
+
+    document.getElementById('startFightBtn').addEventListener('click', () => {
+      const a = FIGHTERS.find((f) => f.id === Number(selRed.value));
+      const b = FIGHTERS.find((f) => f.id === Number(selBlue.value));
+      if (a && b && a.id !== b.id) runSingleFight(a, b);
+    });
+
+    document.getElementById('runEventQueueBtn').addEventListener('click', () => {
+      if (!eventQueue.length) return;
+      const playNext = () => {
+        if (!eventQueue.length) { renderEventQueue(); return; }
+        const q = eventQueue.shift(); renderEventQueue();
+        const a = FIGHTERS.find((f) => f.id === q.aId);
+        const b = FIGHTERS.find((f) => f.id === q.bId);
+        if (a && b) runSingleFight(a, b, playNext);
+      };
+      playNext();
+    });
+
+    function renderRankings() {
+      document.querySelectorAll('.rank-sub-btn').forEach((b) => {
+        b.className = b.dataset.ranktab === uiState.rankTab
+          ? 'rank-sub-btn rounded px-3 py-2 font-hud text-sm font-black uppercase tracking-wider bg-crimson text-white'
+          : 'rank-sub-btn rounded px-3 py-2 font-hud text-sm font-bold uppercase tracking-wider text-slate-400 hover:text-white';
+      });
+      document.getElementById('rankStandingsView').classList.toggle('hidden', uiState.rankTab !== 'standings');
+      document.getElementById('rankHistoryView').classList.toggle('hidden', uiState.rankTab !== 'history');
+
+      const standingsEl = document.getElementById('rankStandingsView');
+      standingsEl.innerHTML = DIVISIONS.slice(1).map((div) => {
+        const ranked = FIGHTERS.filter((f) => f.division === div).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.streak - a.streak).slice(0, 4);
+        const champ = ranked[0]; const cont1 = ranked[1];
+        return `
+          <div class="hud-panel rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+              <h3 class="font-hud text-xl font-black uppercase text-gold">${div}</h3>
+              ${champ && cont1 ? `<button type="button" data-tf-a="${champ.id}" data-tf-b="${cont1.id}" class="hud-btn-primary px-3 py-1 font-hud text-xs font-black uppercase text-white">TITLE FIGHT</button>` : ''}
+            </div>
+            <div class="space-y-1.5">
+              ${ranked.map((f, i) => `
+                <div class="flex items-center justify-between rounded border ${i === 0 ? 'border-gold/60 bg-gold/10' : 'border-slate-700/60 bg-[#0b0d11]'} px-2.5 py-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="font-hud text-base font-black ${i === 0 ? 'text-gold' : 'text-slate-400'}">${i === 0 ? '👑 C' : `#${i}`}</span>
+                    <div><p class="font-bold text-white">${f.name} <span class="text-gold">"${f.nickname}"</span></p><p class="text-[10px] text-slate-400">${f.style}</p></div>
+                  </div>
+                  <div class="text-right"><p class="font-mono font-bold text-white">${f.w}-${f.l}-${f.d}</p>${f.streak > 0 ? `<p class="text-[10px] font-bold text-emerald-400">${f.streak}W</p>` : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      standingsEl.querySelectorAll('[data-tf-a]').forEach((btn) => btn.addEventListener('click', () => {
+        switchTab('simulator'); setSimMode('quick'); populateFightSelects(Number(btn.dataset.tfA), Number(btn.dataset.tfB));
+      }));
+
+      const histEl = document.getElementById('rankHistoryView');
+      histEl.innerHTML = !matchHistory.length
+        ? `<div class="hud-panel rounded-xl p-8 text-center text-sm text-slate-400">Belum ada riwayat pertarungan. Mainkan Fight Sim untuk mulai mencatat sejarah KSC!</div>`
+        : matchHistory.map((h) => `
+          <div class="hud-panel rounded-lg p-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div><p class="text-[10px] font-black uppercase tracking-widest text-gold">${h.date} • ${h.division}</p><p class="font-hud text-xl font-black text-white">${h.red} <span class="text-crimson">VS</span> ${h.blue}</p></div>
+            <div class="sm:text-right"><p class="text-xs font-extrabold text-emerald-300">Winner: ${h.winner}</p><p class="text-[11px] text-slate-400">${h.method} (R${h.round}) • Score ${h.score}</p></div>
+          </div>
+        `).join('');
+    }
+
+    document.querySelectorAll('.rank-sub-btn').forEach((b) => b.addEventListener('click', () => { uiState.rankTab = b.dataset.ranktab; renderRankings(); }));
+    document.getElementById('resetSaveDataBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY); loadCareerData(); renderRoster(); renderRankings();
+    });
+
+    loadCareerData();
+    updateMuteButtons();
+    switchTab('roster');
+    setSimMode('quick');
+    renderRoster();
+    populateFightSelects(1, 6);
+  </script>
+</body>
+</html>
