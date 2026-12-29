@@ -315,7 +315,7 @@
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-700/60 pb-2.5">
           <div>
             <h3 class="font-hud text-2xl font-black uppercase text-white">GRAND PRIX <span class="text-gold">4 BESAR</span></h3>
-            <p class="text-xs text-slate-400">2 Semifinal → 1 Final Perebutan Sabuk Juara (otomatis menampilkan panel <code>champion_belt.jpg</code>).</p>
+            <p class="text-xs text-slate-400">2 Semifinal → 1 Final Perebutan Sabuk Juara (bonus kas <strong>+Rp 15.000.000</strong> saat Final).</p>
           </div>
           <div class="flex gap-2">
             <select id="tournDivisionSelect" class="rounded-lg bg-[#0b0d11] border border-slate-600/50 px-3 py-2 text-xs font-bold text-white outline-none focus:border-gold"></select>
@@ -520,10 +520,10 @@
     const STORAGE_KEY = 'ksc_promoter_career_v2';
 
     const VENUES = [
-      { id: 'gor', name: 'Gor Komunitas / Club Show', cap: 300, rent: 15_000_000, ticket: 100_000, minHype: 0, sponsorPct: 0.05 },
-      { id: 'hall', name: 'Hall Regional', cap: 1500, rent: 60_000_000, ticket: 200_000, minHype: 35, sponsorPct: 0.12 },
-      { id: 'arena', name: 'Indoor Arena', cap: 6000, rent: 250_000_000, ticket: 400_000, minHype: 60, sponsorPct: 0.18 },
-      { id: 'stadium', name: 'National Stadium', cap: 25000, rent: 1_100_000_000, ticket: 750_000, minHype: 80, sponsorPct: 0.25 },
+      { id: 'gor', name: 'Gor Komunitas / Club Show', cap: 500, rent: 10_000_000, ticket: 150_000, minHype: 0, sponsorPct: 0.15, streamBase: 12_000_000 },
+      { id: 'hall', name: 'Hall Regional', cap: 2000, rent: 45_000_000, ticket: 250_000, minHype: 35, sponsorPct: 0.22, streamBase: 40_000_000 },
+      { id: 'arena', name: 'Indoor Arena', cap: 7000, rent: 180_000_000, ticket: 450_000, minHype: 60, sponsorPct: 0.28, streamBase: 150_000_000 },
+      { id: 'stadium', name: 'National Stadium', cap: 25000, rent: 900_000_000, ticket: 750_000, minHype: 80, sponsorPct: 0.35, streamBase: 600_000_000 },
     ];
 
     const formatRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
@@ -698,6 +698,7 @@
     let activeFB = null;
     let activeForceTitle = false;
     let activeOnComplete = null;
+    let activeBoutSource = 'quick';
     let isIntroPhase = false;
     let isFinished = false;
 
@@ -746,12 +747,13 @@
       } catch (e) {}
     }
 
+    // Gaji (Base Purse) yang sudah diseimbangkan agar event lokal bisa untung
     function calcBasePurse(fighter) {
       const avg = (fighter.stats.striking + fighter.stats.grappling + fighter.stats.defense + fighter.stats.cardio) / 4;
-      let purse = 1_500_000 + Math.max(0, avg - 72) * 350_000;
-      if (fighter.isSig) purse *= 1.35;
-      if (fighter.streak >= 3) purse *= 1.2;
-      return Math.round(purse / 100_000) * 100_000;
+      let purse = 800_000 + Math.max(0, avg - 74) * 100_000;
+      if (fighter.isSig) purse *= 1.2;
+      if (fighter.streak >= 3) purse *= 1.15;
+      return Math.round(purse / 50_000) * 50_000;
     }
 
     function getAudioCtx() {
@@ -1110,11 +1112,11 @@
         renderSlot('FINAL PEREBUTAN SABUK', (w1 && w2) ? [w1, w2] : null, champ, 'btnPlayFinal', '★ FINAL TITLE FIGHT', !(w1 && w2));
 
       const b1 = document.getElementById('btnPlaySF1');
-      if (b1) b1.addEventListener('click', () => runSingleFight(sf1[0], sf1[1], (w) => { tournState.w1 = w; renderTournamentBracket(); }, false));
+      if (b1) b1.addEventListener('click', () => runSingleFight(sf1[0], sf1[1], (w) => { tournState.w1 = w; renderTournamentBracket(); }, false, 'tournament_sf'));
       const b2 = document.getElementById('btnPlaySF2');
-      if (b2) b2.addEventListener('click', () => runSingleFight(sf2[0], sf2[1], (w) => { tournState.w2 = w; renderTournamentBracket(); }, false));
+      if (b2) b2.addEventListener('click', () => runSingleFight(sf2[0], sf2[1], (w) => { tournState.w2 = w; renderTournamentBracket(); }, false, 'tournament_sf'));
       const bf = document.getElementById('btnPlayFinal');
-      if (bf) bf.addEventListener('click', () => runSingleFight(w1, w2, (w) => { tournState.champ = w; renderTournamentBracket(); }, true));
+      if (bf) bf.addEventListener('click', () => runSingleFight(w1, w2, (w) => { tournState.champ = w; renderTournamentBracket(); }, true, 'tournament_final'));
     }
 
     function populateFightSelects(aId = null, bId = null) {
@@ -1182,10 +1184,10 @@
       document.getElementById('promoterHypeText').textContent = `${promoterHype} / 100`;
 
       const v = VENUES.find((x) => x.id === selectedVenueId) || VENUES[0];
-      const fillRate = Math.min(1, 0.35 + (promoterHype / 100) * 0.65);
+      const fillRate = Math.min(1, 0.45 + (promoterHype / 100) * 0.55);
       const estAudience = Math.round(v.cap * fillRate);
       const estTicketRev = estAudience * v.ticket;
-      document.getElementById('eventBudgetPreview').textContent = `Est. ${estAudience.toLocaleString('id-ID')} pen. • ${formatRp(estTicketRev)}`;
+      document.getElementById('eventBudgetPreview').textContent = `Est. ${estAudience.toLocaleString('id-ID')} pen. • ${formatRp(estTicketRev)} + PPV`;
     }
 
     document.getElementById('venueSelect').addEventListener('change', (e) => {
@@ -1342,6 +1344,24 @@
       finish.winner.w += 1; finish.winner.streak += 1;
       finish.loser.l += 1; finish.loser.streak = 0;
 
+      // Bonus kas untuk Quick Fight & Turnamen
+      let bonusCash = 0;
+      let bonusLabel = '';
+      if (activeBoutSource === 'quick') {
+        bonusCash = 2_500_000 + ((finish.method === 'KO/TKO' || finish.method === 'Submission') ? 1_000_000 : 0);
+        bonusLabel = `Bonus Quick Fight: +${formatRp(bonusCash)}`;
+        promoterCash += bonusCash;
+      } else if (activeBoutSource === 'tournament_sf') {
+        bonusCash = 4_000_000;
+        bonusLabel = `Bonus Semifinal Turnamen: +${formatRp(bonusCash)}`;
+        promoterCash += bonusCash;
+      } else if (activeBoutSource === 'tournament_final') {
+        bonusCash = 15_000_000;
+        bonusLabel = `Bonus Juara Turnamen: +${formatRp(bonusCash)}`;
+        promoterCash += bonusCash;
+        promoterHype = Math.min(100, promoterHype + 5);
+      }
+
       const statsA = { hits: 0, dmg: 0, def: 0, sig: 0 };
       const statsB = { hits: 0, dmg: 0, def: 0, sig: 0 };
       activeFightEvents.forEach((ev) => {
@@ -1359,6 +1379,7 @@
       });
       saveCareerData();
       renderRoster();
+      updateVenueUI();
 
       const shareText = `🔥 KSC LIVE RESULT ${wasTitleFight ? '(TITLE FIGHT) ' : ''}🔥\n${activeFA.name} "${activeFA.nickname}" vs ${activeFB.name} "${activeFB.nickname}"\n🏆 Winner: ${finish.winner.name} "${finish.winner.nickname}" via ${finish.method} (R${finish.round})\n📊 Score: ${finish.scoreA} - ${finish.scoreB}`;
 
@@ -1381,6 +1402,7 @@
             <p class="text-[11px] font-black uppercase tracking-widest text-gold">${wasTitleFight ? '★ NEW CHAMPION • ' : ''}Winner by ${finish.method} (R${finish.round})</p>
             <p class="font-hud text-3xl sm:text-4xl font-black uppercase text-white">${finish.winner.name} "${finish.winner.nickname}"</p>
             <p class="text-xs text-slate-300">Judge Score: ${activeFA.nickname} ${finish.scoreA} — ${finish.scoreB} ${activeFB.nickname}</p>
+            ${bonusCash > 0 ? `<p class="mt-1 text-xs font-extrabold text-emerald-400">💰 ${bonusLabel}</p>` : ''}
           </div>
           <div class="grid grid-cols-3 gap-2 max-w-md mx-auto rounded-lg border border-slate-700 bg-[#0b0d11] p-2 text-[11px]">
             <div class="text-right font-bold text-red-300">${statsA.hits} Hits • ${statsA.dmg} DMG</div>
@@ -1481,7 +1503,7 @@
       simTimer = setInterval(showNextFightEvent, fightSpeedMs);
     }
 
-    function runSingleFight(fA, fB, onComplete, forceTitle = false) {
+    function runSingleFight(fA, fB, onComplete, forceTitle = false, source = 'quick') {
       stopAllTimers();
       isFinished = false;
       isPaused = false;
@@ -1489,6 +1511,7 @@
       activeFA = fA; activeFB = fB;
       activeForceTitle = Boolean(forceTitle);
       activeOnComplete = onComplete || null;
+      activeBoutSource = source;
 
       const wasTitle = activeForceTitle || isTitleFight(fA, fB);
       const modal = document.getElementById('fightModal');
@@ -1632,7 +1655,7 @@
     document.getElementById('startFightBtn').addEventListener('click', () => {
       const a = FIGHTERS.find((f) => f.id === Number(selRed.value));
       const b = FIGHTERS.find((f) => f.id === Number(selBlue.value));
-      if (a && b && a.id !== b.id) runSingleFight(a, b);
+      if (a && b && a.id !== b.id) runSingleFight(a, b, null, false, 'quick');
     });
 
     document.getElementById('runEventQueueBtn').addEventListener('click', () => {
@@ -1646,11 +1669,14 @@
 
       const playNext = () => {
         if (!eventQueue.length) {
-          const fillRate = Math.min(1, 0.35 + (promoterHype / 100) * 0.65 + (totalFinish * 0.03));
+          const fillRate = Math.min(1, 0.45 + (promoterHype / 100) * 0.55 + (totalFinish * 0.03));
           const audience = Math.round(v.cap * fillRate);
           const ticketRev = audience * v.ticket;
           const sponsorRev = Math.round(ticketRev * v.sponsorPct);
-          const net = (ticketRev + sponsorRev) - (v.rent + totalPurse);
+          const streamRev = Math.round(v.streamBase + (cardCount * 2_000_000) + (totalFinish * 1_500_000));
+          const totalIncome = ticketRev + sponsorRev + streamRev;
+          const totalExpense = v.rent + totalPurse;
+          const net = totalIncome - totalExpense;
 
           promoterCash = Math.max(0, promoterCash + net);
           promoterHype = Math.max(10, Math.min(100, promoterHype + Math.max(2, totalFinish * 2 + (cardCount >= 5 ? 3 : 0))));
@@ -1662,8 +1688,9 @@
           rb.innerHTML = `
             <p class="font-hud text-lg font-black uppercase text-gold">LAPORAN KEUANGAN: ${v.name}</p>
             <p class="text-slate-200">Penonton: <strong>${audience.toLocaleString('id-ID')} / ${v.cap.toLocaleString('id-ID')}</strong> (${Math.round(fillRate * 100)}%)</p>
-            <p class="text-emerald-300">Tiket + Sponsor: <strong>${formatRp(ticketRev + sponsorRev)}</strong></p>
-            <p class="text-red-300">Sewa Venue + Purse & Win Bonus: <strong>-${formatRp(v.rent + totalPurse)}</strong></p>
+            <p class="text-emerald-300">Tiket & Sponsor: <strong>${formatRp(ticketRev + sponsorRev)}</strong></p>
+            <p class="text-sky-300">Streaming / PPV & Hak Siar: <strong>+${formatRp(streamRev)}</strong></p>
+            <p class="text-red-300">Sewa Venue + Purse & Win Bonus: <strong>-${formatRp(totalExpense)}</strong></p>
             <p class="font-bold ${net >= 0 ? 'text-emerald-400' : 'text-amber-300'}">Net Profit: ${net >= 0 ? '+' : ''}${formatRp(net)} • Kas Sekarang: ${formatRp(promoterCash)}</p>
           `;
           return;
@@ -1676,11 +1703,11 @@
         if (a && b) {
           totalPurse += calcBasePurse(a) + calcBasePurse(b);
           runSingleFight(a, b, (winner) => {
-            totalPurse += Math.round(calcBasePurse(winner) * 0.4);
+            totalPurse += Math.round(calcBasePurse(winner) * 0.25);
             const last = matchHistory[0];
             if (last && (last.method === 'KO/TKO' || last.method === 'Submission')) totalFinish += 1;
             playNext();
-          });
+          }, false, 'event');
         }
       };
       playNext();
