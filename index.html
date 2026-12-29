@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="KSC Promoter" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon.png" />
-<link rel="apple-touch-icon" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -272,23 +272,42 @@
         </div>
       </div>
 
-      <!-- Event Card Panel -->
+      <!-- Event Card Panel (Ekonomi & Venue + 5-10 Bout Anti-Double Booking) -->
       <div id="simEventPanel" class="hidden hud-panel rounded-xl p-3.5 space-y-3">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-700/60 pb-2.5">
           <div>
             <h3 class="font-hud text-2xl font-black uppercase text-white">KSC <span class="text-gold">FIGHT NIGHT</span> CARD</h3>
-            <p class="text-xs text-slate-400">Antrean 3–4 partai (Main Event & Under Card) dimainkan berurutan.</p>
+            <p class="text-xs text-slate-400">Minimal 5, maksimal 10 partai. <strong class="text-gold">1 fighter = 1 laga per event.</strong></p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button type="button" id="autoFillEventBtn" class="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-gold hover:bg-gold/20">
-              Auto-Fill 3 Bouts
+              Auto-Fill 5 Bouts
             </button>
             <button type="button" id="runEventQueueBtn" class="hud-btn-primary px-4 py-2 font-hud text-base font-black uppercase text-white">
               Play Card
             </button>
           </div>
         </div>
+
+        <!-- Ekonomi & Venue Bar -->
+        <div class="grid grid-cols-1 gap-2 rounded-lg border border-slate-700/70 bg-[#0b0d11] p-3 sm:grid-cols-4">
+          <div class="sm:col-span-2">
+            <label for="venueSelect" class="block text-[10px] font-black uppercase tracking-widest text-gold">Pilih Venue Event</label>
+            <select id="venueSelect" class="mt-1 w-full rounded bg-charcoal border border-slate-600/50 px-2.5 py-2 text-xs font-bold text-white outline-none focus:border-gold"></select>
+          </div>
+          <div>
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Kas Promotor</p>
+            <p id="promoterCashText" class="font-hud text-xl font-black text-emerald-400 leading-tight">Rp 50.000.000</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Hype & Est. Tiket</p>
+            <p id="promoterHypeText" class="font-hud text-xl font-black text-gold leading-tight">25 / 100</p>
+            <p id="eventBudgetPreview" class="text-[10px] text-slate-400"></p>
+          </div>
+        </div>
+
         <div id="eventQueueList" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="eventReportBox" class="hidden rounded-lg border border-gold/60 bg-gold/10 p-3 text-xs space-y-1"></div>
       </div>
 
       <!-- Tournament 4-Fighter Bracket Panel -->
@@ -498,7 +517,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ksc_promoter_career_v1';
+    const STORAGE_KEY = 'ksc_promoter_career_v2';
+
+    const VENUES = [
+      { id: 'gor', name: 'Gor Komunitas / Club Show', cap: 300, rent: 15_000_000, ticket: 100_000, minHype: 0, sponsorPct: 0.05 },
+      { id: 'hall', name: 'Hall Regional', cap: 1500, rent: 60_000_000, ticket: 200_000, minHype: 35, sponsorPct: 0.12 },
+      { id: 'arena', name: 'Indoor Arena', cap: 6000, rent: 250_000_000, ticket: 400_000, minHype: 60, sponsorPct: 0.18 },
+      { id: 'stadium', name: 'National Stadium', cap: 25000, rent: 1_100_000_000, ticket: 750_000, minHype: 80, sponsorPct: 0.25 },
+    ];
+
+    const formatRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
     const COMIC_PANELS = [
       { key: 'introduction.jpg', label: 'Fighter Introduction', category: 'Intro', sfx: 'INTRO!', isSig: false },
@@ -605,45 +633,45 @@
     }
 
     const BASE_FIGHTERS = [
-      { id: 1, name: 'Moch Agung', nickname: 'The Architect', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Subang, Jawa Barat', style: 'MMA / Muay Thai', isSig: true, stats: { striking: 92, grappling: 86, defense: 93, cardio: 90 }, w: 12, l: 1, d: 0 },
-      { id: 2, name: 'Kanis Zain', nickname: 'Kanismen', division: "Men's Lightweight", heightCm: 166, weightKg: 70.3, origin: 'Timor Tengah Utara, NTT', style: 'Kickboxing', stats: { striking: 85, grappling: 72, defense: 80, cardio: 83 }, w: 8, l: 3, d: 0 },
-      { id: 3, name: 'Rahmi', nickname: 'Doni', division: "Men's Lightweight", heightCm: 160, weightKg: 70.3, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 84, grappling: 70, defense: 78, cardio: 82 }, w: 7, l: 4, d: 1 },
-      { id: 4, name: 'Fakhrul Rozy', nickname: 'Ucokbab', division: "Men's Lightweight", heightCm: 164, weightKg: 70.3, origin: 'Sumbawa, NTB', style: 'Wrestling', stats: { striking: 76, grappling: 86, defense: 79, cardio: 82 }, w: 9, l: 4, d: 0 },
-      { id: 5, name: 'Sasra Mahendra', nickname: 'Caca', division: "Men's Lightweight", heightCm: 158, weightKg: 70.3, origin: 'Pekanbaru, Riau', style: 'Muay Thai', stats: { striking: 83, grappling: 73, defense: 80, cardio: 84 }, w: 6, l: 3, d: 0 },
-      { id: 6, name: 'Agung Teguh', nickname: 'Ringu', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Lombok Tengah, NTB', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 89, defense: 82, cardio: 85 }, w: 10, l: 4, d: 0 },
-      { id: 7, name: 'Sugianto', nickname: 'Veteran', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 81, defense: 82, cardio: 77 }, w: 14, l: 9, d: 1 },
-      { id: 8, name: 'Wawan Rimawan', nickname: 'Bapak Yth', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Nusa Tenggara Barat', style: 'Boxing', stats: { striking: 80, grappling: 71, defense: 78, cardio: 76 }, w: 5, l: 3, d: 0 },
-      { id: 9, name: 'Bishri Mustofa', nickname: 'Kenci', division: "Men's Lightweight", heightCm: 167, weightKg: 70.3, origin: 'Ponorogo, Jawa Timur', style: 'Taekwondo', stats: { striking: 87, grappling: 70, defense: 81, cardio: 86 }, w: 8, l: 2, d: 0 },
+      { id: 1, name: 'Moch Agung', nickname: 'The Architect', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Subang, Jawa Barat', style: 'MMA / Muay Thai', isSig: true, stats: { striking: 92, grappling: 86, defense: 93, cardio: 90 }, w: 0, l: 0, d: 0 },
+      { id: 2, name: 'Kanis Zain', nickname: 'Kanismen', division: "Men's Lightweight", heightCm: 166, weightKg: 70.3, origin: 'Timor Tengah Utara, NTT', style: 'Kickboxing', stats: { striking: 85, grappling: 72, defense: 80, cardio: 83 }, w: 0, l: 0, d: 0 },
+      { id: 3, name: 'Rahmi', nickname: 'Doni', division: "Men's Lightweight", heightCm: 160, weightKg: 70.3, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 84, grappling: 70, defense: 78, cardio: 82 }, w: 0, l: 0, d: 0 },
+      { id: 4, name: 'Fakhrul Rozy', nickname: 'Ucokbab', division: "Men's Lightweight", heightCm: 164, weightKg: 70.3, origin: 'Sumbawa, NTB', style: 'Wrestling', stats: { striking: 76, grappling: 86, defense: 79, cardio: 82 }, w: 0, l: 0, d: 0 },
+      { id: 5, name: 'Sasra Mahendra', nickname: 'Caca', division: "Men's Lightweight", heightCm: 158, weightKg: 70.3, origin: 'Pekanbaru, Riau', style: 'Muay Thai', stats: { striking: 83, grappling: 73, defense: 80, cardio: 84 }, w: 0, l: 0, d: 0 },
+      { id: 6, name: 'Agung Teguh', nickname: 'Ringu', division: "Men's Lightweight", heightCm: 170, weightKg: 70.3, origin: 'Lombok Tengah, NTB', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 89, defense: 82, cardio: 85 }, w: 0, l: 0, d: 0 },
+      { id: 7, name: 'Sugianto', nickname: 'Veteran', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 81, defense: 82, cardio: 77 }, w: 0, l: 0, d: 0 },
+      { id: 8, name: 'Wawan Rimawan', nickname: 'Bapak Yth', division: "Men's Lightweight", heightCm: 153, weightKg: 70.3, origin: 'Nusa Tenggara Barat', style: 'Boxing', stats: { striking: 80, grappling: 71, defense: 78, cardio: 76 }, w: 0, l: 0, d: 0 },
+      { id: 9, name: 'Bishri Mustofa', nickname: 'Kenci', division: "Men's Lightweight", heightCm: 167, weightKg: 70.3, origin: 'Ponorogo, Jawa Timur', style: 'Taekwondo', stats: { striking: 87, grappling: 70, defense: 81, cardio: 86 }, w: 0, l: 0, d: 0 },
 
-      { id: 10, name: 'Yopi Karundeng', nickname: 'The Silent', division: "Men's Welterweight", heightCm: 171, weightKg: 77.1, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 90, grappling: 75, defense: 86, cardio: 86 }, w: 11, l: 2, d: 0 },
-      { id: 11, name: 'M. Dhimas Kurnia', nickname: 'The Ghost', division: "Men's Welterweight", heightCm: 177, weightKg: 77.1, origin: 'Mataram, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 73, defense: 84, cardio: 85 }, w: 9, l: 2, d: 0 },
-      { id: 12, name: 'Chairil Anshar', nickname: 'Chaides', division: "Men's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 82, grappling: 74, defense: 78, cardio: 80 }, w: 7, l: 4, d: 0 },
-      { id: 13, name: 'Abdul Haris', nickname: 'Risma', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Wrestling', stats: { striking: 75, grappling: 86, defense: 80, cardio: 78 }, w: 13, l: 8, d: 0 },
-      { id: 14, name: 'Suharto', nickname: 'Toto', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 76, defense: 77, cardio: 75 }, w: 6, l: 5, d: 0 },
-      { id: 15, name: 'Arya Yudha', nickname: 'Bima', division: "Men's Welterweight", heightCm: 176, weightKg: 77.1, origin: 'Bandung, Jawa Barat', style: 'All-Rounder / MMA', stats: { striking: 86, grappling: 86, defense: 84, cardio: 90 }, w: 10, l: 1, d: 0 },
-      { id: 34, name: 'Natsir', nickname: 'Cutpatkai', division: "Men's Welterweight", heightCm: 172, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing / All-Rounder MMA', stats: { striking: 85, grappling: 82, defense: 84, cardio: 86 }, w: 8, l: 2, d: 0 },
+      { id: 10, name: 'Yopi Karundeng', nickname: 'The Silent', division: "Men's Welterweight", heightCm: 171, weightKg: 77.1, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 90, grappling: 75, defense: 86, cardio: 86 }, w: 0, l: 0, d: 0 },
+      { id: 11, name: 'M. Dhimas Kurnia', nickname: 'The Ghost', division: "Men's Welterweight", heightCm: 177, weightKg: 77.1, origin: 'Mataram, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 73, defense: 84, cardio: 85 }, w: 0, l: 0, d: 0 },
+      { id: 12, name: 'Chairil Anshar', nickname: 'Chaides', division: "Men's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 82, grappling: 74, defense: 78, cardio: 80 }, w: 0, l: 0, d: 0 },
+      { id: 13, name: 'Abdul Haris', nickname: 'Risma', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Wrestling', stats: { striking: 75, grappling: 86, defense: 80, cardio: 78 }, w: 0, l: 0, d: 0 },
+      { id: 14, name: 'Suharto', nickname: 'Toto', division: "Men's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'All-Rounder / MMA', stats: { striking: 79, grappling: 76, defense: 77, cardio: 75 }, w: 0, l: 0, d: 0 },
+      { id: 15, name: 'Arya Yudha', nickname: 'Bima', division: "Men's Welterweight", heightCm: 176, weightKg: 77.1, origin: 'Bandung, Jawa Barat', style: 'All-Rounder / MMA', stats: { striking: 86, grappling: 86, defense: 84, cardio: 90 }, w: 0, l: 0, d: 0 },
+      { id: 34, name: 'Natsir', nickname: 'Cutpatkai', division: "Men's Welterweight", heightCm: 172, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing / All-Rounder MMA', stats: { striking: 85, grappling: 82, defense: 84, cardio: 86 }, w: 0, l: 0, d: 0 },
 
-      { id: 16, name: 'Maulana Ustadz', nickname: 'PM', division: "Men's Heavyweight", heightCm: 171, weightKg: 120.2, origin: 'Sragen, Jawa Tengah', style: 'Wrestling', stats: { striking: 81, grappling: 89, defense: 82, cardio: 79 }, w: 12, l: 3, d: 0 },
-      { id: 17, name: 'Muh Rasidin', nickname: 'Batu Karang', division: "Men's Heavyweight", heightCm: 169, weightKg: 120.2, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 86, grappling: 76, defense: 83, cardio: 80 }, w: 9, l: 4, d: 0 },
-      { id: 18, name: 'Nandy Aditya', nickname: 'Marinir', division: "Men's Heavyweight", heightCm: 167, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Muay Thai', stats: { striking: 89, grappling: 82, defense: 86, cardio: 87 }, w: 14, l: 2, d: 0 },
-      { id: 19, name: 'Krisna Aditya', nickname: 'Krisakti', division: "Men's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 83, grappling: 75, defense: 79, cardio: 80 }, w: 7, l: 3, d: 0 },
-      { id: 20, name: 'Baharudin', nickname: 'Pak Bahar', division: "Men's Heavyweight", heightCm: 164, weightKg: 120.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 75, grappling: 86, defense: 81, cardio: 76 }, w: 11, l: 7, d: 1 },
-      { id: 21, name: 'Markus Toraja', nickname: 'Anvil', division: "Men's Heavyweight", heightCm: 182, weightKg: 120.2, origin: 'Tana Toraja, Sulawesi Selatan', style: 'Sambo / Heavy Grappler', stats: { striking: 85, grappling: 94, defense: 87, cardio: 88 }, w: 13, l: 0, d: 0 },
+      { id: 16, name: 'Maulana Ustadz', nickname: 'PM', division: "Men's Heavyweight", heightCm: 171, weightKg: 120.2, origin: 'Sragen, Jawa Tengah', style: 'Wrestling', stats: { striking: 81, grappling: 89, defense: 82, cardio: 79 }, w: 0, l: 0, d: 0 },
+      { id: 17, name: 'Muh Rasidin', nickname: 'Batu Karang', division: "Men's Heavyweight", heightCm: 169, weightKg: 120.2, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 86, grappling: 76, defense: 83, cardio: 80 }, w: 0, l: 0, d: 0 },
+      { id: 18, name: 'Nandy Aditya', nickname: 'Marinir', division: "Men's Heavyweight", heightCm: 167, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Muay Thai', stats: { striking: 89, grappling: 82, defense: 86, cardio: 87 }, w: 0, l: 0, d: 0 },
+      { id: 19, name: 'Krisna Aditya', nickname: 'Krisakti', division: "Men's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Yogyakarta, DIY', style: 'Kickboxing', stats: { striking: 83, grappling: 75, defense: 79, cardio: 80 }, w: 0, l: 0, d: 0 },
+      { id: 20, name: 'Baharudin', nickname: 'Pak Bahar', division: "Men's Heavyweight", heightCm: 164, weightKg: 120.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 75, grappling: 86, defense: 81, cardio: 76 }, w: 0, l: 0, d: 0 },
+      { id: 21, name: 'Markus Toraja', nickname: 'Anvil', division: "Men's Heavyweight", heightCm: 182, weightKg: 120.2, origin: 'Tana Toraja, Sulawesi Selatan', style: 'Sambo / Heavy Grappler', stats: { striking: 85, grappling: 94, defense: 87, cardio: 88 }, w: 0, l: 0, d: 0 },
 
-      { id: 22, name: 'Erma Oktayasa', nickname: 'The Viper', division: "Women's Strawweight", heightCm: 158, weightKg: 52.2, origin: 'Sumbawa, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 79, defense: 83, cardio: 87 }, w: 9, l: 2, d: 0 },
-      { id: 23, name: 'Prigel Sukmawati', nickname: 'Latuconsina', division: "Women's Strawweight", heightCm: 160, weightKg: 52.2, origin: 'Semarang, Jawa Tengah', style: 'Kickboxing', stats: { striking: 86, grappling: 72, defense: 80, cardio: 84 }, w: 7, l: 3, d: 0 },
-      { id: 24, name: 'Khalida Nuriah', nickname: 'The Velvet', division: "Women's Strawweight", heightCm: 156, weightKg: 52.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 76, grappling: 88, defense: 83, cardio: 85 }, w: 8, l: 3, d: 0 },
-      { id: 25, name: 'Rina Sari', nickname: 'Kobra', division: "Women's Strawweight", heightCm: 161, weightKg: 52.2, origin: 'Surabaya, Jawa Timur', style: 'Muay Thai', stats: { striking: 90, grappling: 76, defense: 83, cardio: 89 }, w: 10, l: 1, d: 0 },
+      { id: 22, name: 'Erma Oktayasa', nickname: 'The Viper', division: "Women's Strawweight", heightCm: 158, weightKg: 52.2, origin: 'Sumbawa, NTB', style: 'Muay Thai', stats: { striking: 88, grappling: 79, defense: 83, cardio: 87 }, w: 0, l: 0, d: 0 },
+      { id: 23, name: 'Prigel Sukmawati', nickname: 'Latuconsina', division: "Women's Strawweight", heightCm: 160, weightKg: 52.2, origin: 'Semarang, Jawa Tengah', style: 'Kickboxing', stats: { striking: 86, grappling: 72, defense: 80, cardio: 84 }, w: 0, l: 0, d: 0 },
+      { id: 24, name: 'Khalida Nuriah', nickname: 'The Velvet', division: "Women's Strawweight", heightCm: 156, weightKg: 52.2, origin: 'Bima, NTB', style: 'BJJ / Grappling', stats: { striking: 76, grappling: 88, defense: 83, cardio: 85 }, w: 0, l: 0, d: 0 },
+      { id: 25, name: 'Rina Sari', nickname: 'Kobra', division: "Women's Strawweight", heightCm: 161, weightKg: 52.2, origin: 'Surabaya, Jawa Timur', style: 'Muay Thai', stats: { striking: 90, grappling: 76, defense: 83, cardio: 89 }, w: 0, l: 0, d: 0 },
 
-      { id: 26, name: 'Devi Natalia', nickname: 'Yang Mulia', division: "Women's Welterweight", heightCm: 167, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 85, grappling: 74, defense: 82, cardio: 83 }, w: 8, l: 3, d: 0 },
-      { id: 27, name: 'Eny Kurniawati', nickname: 'Nurbaiti', division: "Women's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Kickboxing', stats: { striking: 81, grappling: 76, defense: 79, cardio: 82 }, w: 6, l: 4, d: 0 },
-      { id: 28, name: 'Sarah Wijaya', nickname: 'The Iron Lady', division: "Women's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Medan, Sumatera Utara', style: 'Kickboxing', stats: { striking: 90, grappling: 74, defense: 86, cardio: 88 }, w: 11, l: 2, d: 0 },
-      { id: 29, name: 'Nadia Putri', nickname: 'Srikandi', division: "Women's Welterweight", heightCm: 166, weightKg: 77.1, origin: 'Malang, Jawa Timur', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 92, defense: 85, cardio: 86 }, w: 9, l: 1, d: 0 },
+      { id: 26, name: 'Devi Natalia', nickname: 'Yang Mulia', division: "Women's Welterweight", heightCm: 167, weightKg: 77.1, origin: 'Bima, NTB', style: 'Boxing', stats: { striking: 85, grappling: 74, defense: 82, cardio: 83 }, w: 0, l: 0, d: 0 },
+      { id: 27, name: 'Eny Kurniawati', nickname: 'Nurbaiti', division: "Women's Welterweight", heightCm: 165, weightKg: 77.1, origin: 'Bima, NTB', style: 'Kickboxing', stats: { striking: 81, grappling: 76, defense: 79, cardio: 82 }, w: 0, l: 0, d: 0 },
+      { id: 28, name: 'Sarah Wijaya', nickname: 'The Iron Lady', division: "Women's Welterweight", heightCm: 170, weightKg: 77.1, origin: 'Medan, Sumatera Utara', style: 'Kickboxing', stats: { striking: 90, grappling: 74, defense: 86, cardio: 88 }, w: 0, l: 0, d: 0 },
+      { id: 29, name: 'Nadia Putri', nickname: 'Srikandi', division: "Women's Welterweight", heightCm: 166, weightKg: 77.1, origin: 'Malang, Jawa Timur', style: 'BJJ / Grappling', stats: { striking: 78, grappling: 92, defense: 85, cardio: 86 }, w: 0, l: 0, d: 0 },
 
-      { id: 30, name: 'Siti Hasanah', nickname: 'Late Arrival', division: "Women's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Lombok Timur, NTB', style: 'All-Rounder / MMA', stats: { striking: 84, grappling: 78, defense: 79, cardio: 81 }, w: 7, l: 3, d: 0 },
-      { id: 31, name: 'Mega Kusuma', nickname: 'Tank', division: "Women's Heavyweight", heightCm: 174, weightKg: 120.2, origin: 'Jakarta, DKI Jakarta', style: 'Boxing', stats: { striking: 92, grappling: 74, defense: 80, cardio: 82 }, w: 10, l: 2, d: 0 },
-      { id: 32, name: 'Dewi Kartika', nickname: 'Garda', division: "Women's Heavyweight", heightCm: 172, weightKg: 120.2, origin: 'Solo, Jawa Tengah', style: 'Wrestling', stats: { striking: 79, grappling: 90, defense: 85, cardio: 90 }, w: 9, l: 2, d: 0 },
-      { id: 33, name: 'Lola Gunawan', nickname: 'Ratu', division: "Women's Heavyweight", heightCm: 173, weightKg: 120.2, origin: 'Denpasar, Bali', style: 'Muay Thai', stats: { striking: 89, grappling: 78, defense: 84, cardio: 86 }, w: 14, l: 4, d: 1 },
+      { id: 30, name: 'Siti Hasanah', nickname: 'Late Arrival', division: "Women's Heavyweight", heightCm: 165, weightKg: 120.2, origin: 'Lombok Timur, NTB', style: 'All-Rounder / MMA', stats: { striking: 84, grappling: 78, defense: 79, cardio: 81 }, w: 0, l: 0, d: 0 },
+      { id: 31, name: 'Mega Kusuma', nickname: 'Tank', division: "Women's Heavyweight", heightCm: 174, weightKg: 120.2, origin: 'Jakarta, DKI Jakarta', style: 'Boxing', stats: { striking: 92, grappling: 74, defense: 80, cardio: 82 }, w: 0, l: 0, d: 0 },
+      { id: 32, name: 'Dewi Kartika', nickname: 'Garda', division: "Women's Heavyweight", heightCm: 172, weightKg: 120.2, origin: 'Solo, Jawa Tengah', style: 'Wrestling', stats: { striking: 79, grappling: 90, defense: 85, cardio: 90 }, w: 0, l: 0, d: 0 },
+      { id: 33, name: 'Lola Gunawan', nickname: 'Ratu', division: "Women's Heavyweight", heightCm: 173, weightKg: 120.2, origin: 'Denpasar, Bali', style: 'Muay Thai', stats: { striking: 89, grappling: 78, defense: 84, cardio: 86 }, w: 0, l: 0, d: 0 },
     ];
 
     const DIVISIONS = ['All', "Men's Lightweight", "Men's Welterweight", "Men's Heavyweight", "Women's Strawweight", "Women's Welterweight", "Women's Heavyweight"];
@@ -653,6 +681,9 @@
     let FIGHTERS = [];
     let matchHistory = [];
     let eventQueue = [];
+    let promoterCash = 50_000_000;
+    let promoterHype = 25;
+    let selectedVenueId = 'gor';
     let audioMuted = false;
     let audioCtx = null;
 
@@ -680,15 +711,19 @@
     function loadCareerData() {
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
+      promoterCash = typeof saved?.cash === 'number' ? Math.max(0, saved.cash) : 50_000_000;
+      promoterHype = typeof saved?.hype === 'number' ? saved.hype : 25;
+      selectedVenueId = saved?.venueId || 'gor';
+
       FIGHTERS = BASE_FIGHTERS.map((bf) => {
         const rec = saved?.records?.[bf.id];
         return {
           ...bf,
           isSig: Boolean(bf.isSig),
-          w: rec ? rec.w : bf.w,
-          l: rec ? rec.l : bf.l,
-          d: rec ? rec.d : bf.d,
-          streak: rec ? rec.streak : (bf.w > bf.l ? Math.min(bf.w - bf.l, 5) : 0),
+          w: rec ? rec.w : 0,
+          l: rec ? rec.l : 0,
+          d: rec ? rec.d : 0,
+          streak: rec ? rec.streak : 0,
           sigMoves: bf.isSig ? AGUNG_SIG_MOVES : [],
           specMoves: getSpecialistMoves(bf.style),
           basicMoves: BASIC_MOVES,
@@ -700,7 +735,23 @@
     function saveCareerData() {
       const records = {};
       FIGHTERS.forEach((f) => { records[f.id] = { w: f.w, l: f.l, d: f.d, streak: f.streak }; });
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, history: matchHistory.slice(0, 60) })); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          records,
+          history: matchHistory.slice(0, 60),
+          cash: Math.max(0, promoterCash),
+          hype: promoterHype,
+          venueId: selectedVenueId,
+        }));
+      } catch (e) {}
+    }
+
+    function calcBasePurse(fighter) {
+      const avg = (fighter.stats.striking + fighter.stats.grappling + fighter.stats.defense + fighter.stats.cardio) / 4;
+      let purse = 1_500_000 + Math.max(0, avg - 72) * 350_000;
+      if (fighter.isSig) purse *= 1.35;
+      if (fighter.streak >= 3) purse *= 1.2;
+      return Math.round(purse / 100_000) * 100_000;
     }
 
     function getAudioCtx() {
@@ -751,7 +802,17 @@
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.rate = 0.94; u.pitch = 0.85; u.lang = 'en-US';
+        const voices = window.speechSynthesis.getVoices() || [];
+        const maleKeywords = ['male', 'david', 'mark', 'george', 'daniel', 'guy', 'james', 'richard', 'andika', 'budi'];
+        const maleVoice =
+          voices.find((v) => v.lang.startsWith('en') && maleKeywords.some((k) => v.name.toLowerCase().includes(k))) ||
+          voices.find((v) => maleKeywords.some((k) => v.name.toLowerCase().includes(k))) ||
+          voices.find((v) => v.lang.startsWith('en-US')) ||
+          null;
+        if (maleVoice) u.voice = maleVoice;
+        u.rate = 0.92;
+        u.pitch = 0.72;
+        u.lang = maleVoice ? maleVoice.lang : 'en-US';
         window.speechSynthesis.speak(u);
       } catch (e) {}
     }
@@ -843,7 +904,7 @@
 
       filtered.forEach((f) => {
         const champ = getDivisionChampion(f.division);
-        const isChamp = champ && champ.id === f.id;
+        const isChamp = champ && champ.id === f.id && champ.w > 0;
         const card = document.createElement('article');
         card.className = `hud-card p-3 flex flex-col justify-between gap-2.5 ${f.isSig ? 'hud-card--sig' : ''}`;
         card.innerHTML = `
@@ -918,7 +979,7 @@
       if (!f) return;
       document.getElementById('detailDivBadge').textContent = `${f.division} • ${f.weightKg} KG`;
       document.getElementById('detailTitle').textContent = `${f.name} "${f.nickname}"`;
-      document.getElementById('detailMeta').textContent = `${f.heightCm} cm • ${f.origin} • ${f.style} • Record ${f.w}-${f.l}-${f.d}`;
+      document.getElementById('detailMeta').textContent = `${f.heightCm} cm • ${f.origin} • ${f.style} • Record ${f.w}-${f.l}-${f.d} • Base Purse ${formatRp(calcBasePurse(f))}`;
 
       const renderChips = (moves, styleCls) => moves.map((m) => `
         <button type="button" data-prev-key="${m.comicKey}" data-prev-name="${m.name}" data-prev-tier="${m.tier}" data-prev-sig="${m.isSig ? '1' : '0'}"
@@ -1103,39 +1164,91 @@
       populateFightSelects(a.id, b.id);
     });
 
+    function isFighterInQueue(id) {
+      return eventQueue.some((q) => q.aId === id || q.bId === id);
+    }
+
+    function updateVenueUI() {
+      const sel = document.getElementById('venueSelect');
+      if (!sel) return;
+      sel.innerHTML = VENUES.map((v) => {
+        const locked = promoterHype < v.minHype;
+        return `<option value="${v.id}" ${v.id === selectedVenueId ? 'selected' : ''} ${locked ? 'disabled' : ''}>
+          ${v.name} (Kap. ${v.cap.toLocaleString('id-ID')} • Sewa ${formatRp(v.rent)})${locked ? ` — Butuh Hype ${v.minHype}+` : ''}
+        </option>`;
+      }).join('');
+
+      document.getElementById('promoterCashText').textContent = formatRp(promoterCash);
+      document.getElementById('promoterHypeText').textContent = `${promoterHype} / 100`;
+
+      const v = VENUES.find((x) => x.id === selectedVenueId) || VENUES[0];
+      const fillRate = Math.min(1, 0.35 + (promoterHype / 100) * 0.65);
+      const estAudience = Math.round(v.cap * fillRate);
+      const estTicketRev = estAudience * v.ticket;
+      document.getElementById('eventBudgetPreview').textContent = `Est. ${estAudience.toLocaleString('id-ID')} pen. • ${formatRp(estTicketRev)}`;
+    }
+
+    document.getElementById('venueSelect').addEventListener('change', (e) => {
+      selectedVenueId = e.target.value;
+      saveCareerData();
+      updateVenueUI();
+    });
+
     function renderEventQueue() {
+      updateVenueUI();
       const box = document.getElementById('eventQueueList');
       if (!eventQueue.length) {
-        box.innerHTML = `<p class="col-span-full text-xs text-slate-400 italic py-2">Antrean kosong. Tambah dari Quick Fight (+ Queue Card) atau tekan Auto-Fill 3 Bouts.</p>`;
+        box.innerHTML = `<p class="col-span-full text-xs text-slate-400 italic py-2">Antrean kosong. Tambah dari Quick Fight (+ Queue Card) atau tekan Auto-Fill 5 Bouts.</p>`;
         return;
       }
       box.innerHTML = eventQueue.map((q, idx) => {
         const a = FIGHTERS.find((f) => f.id === q.aId);
         const b = FIGHTERS.find((f) => f.id === q.bId);
+        const estPurse = calcBasePurse(a) + calcBasePurse(b);
         return `
           <div class="rounded-lg border border-slate-700 bg-[#0b0d11] p-2.5 flex items-center justify-between gap-2">
             <div>
               <p class="text-[10px] font-black uppercase text-gold">${idx === eventQueue.length - 1 ? 'MAIN EVENT' : `BOUT ${idx + 1}`}</p>
               <p class="font-hud text-base font-black text-white">${a.nickname} vs ${b.nickname}</p>
-              <p class="text-[10px] text-slate-400">${a.division}</p>
+              <p class="text-[10px] text-slate-400">${a.division} • Purse ${formatRp(estPurse)}</p>
             </div>
             <button type="button" data-rm="${idx}" class="rounded bg-slatehud px-2 py-1 text-[10px] font-bold text-red-300 hover:bg-crimson/30">✕</button>
           </div>`;
       }).join('');
-      box.querySelectorAll('[data-rm]').forEach((btn) => btn.addEventListener('click', () => { eventQueue.splice(Number(btn.dataset.rm), 1); renderEventQueue(); }));
+      box.querySelectorAll('[data-rm]').forEach((btn) => btn.addEventListener('click', () => {
+        eventQueue.splice(Number(btn.dataset.rm), 1);
+        renderEventQueue();
+      }));
     }
 
     document.getElementById('queueToEventBtn').addEventListener('click', () => {
-      if (eventQueue.length >= 4) eventQueue.shift();
-      eventQueue.push({ aId: Number(selRed.value), bId: Number(selBlue.value) });
+      const aId = Number(selRed.value);
+      const bId = Number(selBlue.value);
+      if (eventQueue.length >= 10) {
+        alert('Maksimal 10 partai dalam satu Event Card!');
+        return;
+      }
+      if (isFighterInQueue(aId) || isFighterInQueue(bId)) {
+        alert('Anti-Double Booking: Salah satu petarung sudah terjadwal di Event Card ini!');
+        return;
+      }
+      eventQueue.push({ aId, bId });
       setSimMode('event');
     });
 
     document.getElementById('autoFillEventBtn').addEventListener('click', () => {
       eventQueue = [];
-      ["Women's Strawweight", "Men's Welterweight", "Men's Lightweight"].forEach((d) => {
-        const ranked = FIGHTERS.filter((f) => f.division === d).sort((a, b) => (b.w - b.l) - (a.w - a.l));
-        if (ranked.length >= 2) eventQueue.push({ aId: ranked[0].id, bId: ranked[1].id });
+      const used = new Set();
+      DIVISIONS.slice(1).forEach((d) => {
+        if (eventQueue.length >= 5) return;
+        const avail = FIGHTERS
+          .filter((f) => f.division === d && !used.has(f.id))
+          .sort((a, b) => (b.w - b.l) - (a.w - a.l));
+        if (avail.length >= 2) {
+          eventQueue.push({ aId: avail[0].id, bId: avail[1].id });
+          used.add(avail[0].id);
+          used.add(avail[1].id);
+        }
       });
       renderEventQueue();
     });
@@ -1229,7 +1342,6 @@
       finish.winner.w += 1; finish.winner.streak += 1;
       finish.loser.l += 1; finish.loser.streak = 0;
 
-      // Hitung statistik pasca-laga
       const statsA = { hits: 0, dmg: 0, def: 0, sig: 0 };
       const statsB = { hits: 0, dmg: 0, def: 0, sig: 0 };
       activeFightEvents.forEach((ev) => {
@@ -1524,13 +1636,52 @@
     });
 
     document.getElementById('runEventQueueBtn').addEventListener('click', () => {
-      if (!eventQueue.length) return;
+      if (eventQueue.length < 1) return;
+      if (eventQueue.length < 5 && !confirm(`Baru ada ${eventQueue.length} partai (ideal 5–10 partai). Tetap mulai event?`)) return;
+
+      const v = VENUES.find((x) => x.id === selectedVenueId) || VENUES[0];
+      let totalPurse = 0;
+      let totalFinish = 0;
+      const cardCount = eventQueue.length;
+
       const playNext = () => {
-        if (!eventQueue.length) { renderEventQueue(); return; }
-        const q = eventQueue.shift(); renderEventQueue();
+        if (!eventQueue.length) {
+          const fillRate = Math.min(1, 0.35 + (promoterHype / 100) * 0.65 + (totalFinish * 0.03));
+          const audience = Math.round(v.cap * fillRate);
+          const ticketRev = audience * v.ticket;
+          const sponsorRev = Math.round(ticketRev * v.sponsorPct);
+          const net = (ticketRev + sponsorRev) - (v.rent + totalPurse);
+
+          promoterCash = Math.max(0, promoterCash + net);
+          promoterHype = Math.max(10, Math.min(100, promoterHype + Math.max(2, totalFinish * 2 + (cardCount >= 5 ? 3 : 0))));
+          saveCareerData();
+          renderEventQueue();
+
+          const rb = document.getElementById('eventReportBox');
+          rb.classList.remove('hidden');
+          rb.innerHTML = `
+            <p class="font-hud text-lg font-black uppercase text-gold">LAPORAN KEUANGAN: ${v.name}</p>
+            <p class="text-slate-200">Penonton: <strong>${audience.toLocaleString('id-ID')} / ${v.cap.toLocaleString('id-ID')}</strong> (${Math.round(fillRate * 100)}%)</p>
+            <p class="text-emerald-300">Tiket + Sponsor: <strong>${formatRp(ticketRev + sponsorRev)}</strong></p>
+            <p class="text-red-300">Sewa Venue + Purse & Win Bonus: <strong>-${formatRp(v.rent + totalPurse)}</strong></p>
+            <p class="font-bold ${net >= 0 ? 'text-emerald-400' : 'text-amber-300'}">Net Profit: ${net >= 0 ? '+' : ''}${formatRp(net)} • Kas Sekarang: ${formatRp(promoterCash)}</p>
+          `;
+          return;
+        }
+
+        const q = eventQueue.shift();
+        renderEventQueue();
         const a = FIGHTERS.find((f) => f.id === q.aId);
         const b = FIGHTERS.find((f) => f.id === q.bId);
-        if (a && b) runSingleFight(a, b, playNext);
+        if (a && b) {
+          totalPurse += calcBasePurse(a) + calcBasePurse(b);
+          runSingleFight(a, b, (winner) => {
+            totalPurse += Math.round(calcBasePurse(winner) * 0.4);
+            const last = matchHistory[0];
+            if (last && (last.method === 'KO/TKO' || last.method === 'Submission')) totalFinish += 1;
+            playNext();
+          });
+        }
       };
       playNext();
     });
@@ -1546,7 +1697,7 @@
 
       const standingsEl = document.getElementById('rankStandingsView');
       standingsEl.innerHTML = DIVISIONS.slice(1).map((div) => {
-        const ranked = FIGHTERS.filter((f) => f.division === div).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.streak - a.streak).slice(0, 4);
+        const ranked = FIGHTERS.filter((f) => f.division === div).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.streak - a.streak).slice(0, 15);
         const champ = ranked[0]; const cont1 = ranked[1];
         return `
           <div class="hud-panel rounded-xl p-3.5 space-y-2.5">
@@ -1585,7 +1736,14 @@
 
     document.querySelectorAll('.rank-sub-btn').forEach((b) => b.addEventListener('click', () => { uiState.rankTab = b.dataset.ranktab; renderRankings(); }));
     document.getElementById('resetSaveDataBtn').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY); loadCareerData(); renderRoster(); renderRankings();
+      if (!confirm('Reset semua rekor ke 0-0-0, kas ke Rp 50.000.000, dan hype ke 25?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      eventQueue = [];
+      document.getElementById('eventReportBox').classList.add('hidden');
+      loadCareerData();
+      renderRoster();
+      renderRankings();
+      updateVenueUI();
     });
 
     loadCareerData();
